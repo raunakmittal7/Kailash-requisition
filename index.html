@@ -121,10 +121,24 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-soft);bord
 .pick{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 12px;font-size:.85rem;cursor:pointer}
 .pick:hover{border-color:var(--brand);color:var(--brand)}
 
-.track{list-style:none;margin:0;padding:0;display:flex;gap:4px;flex-wrap:wrap}
-.track li{font-size:.8rem;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--muted)}
-.track li.done{background:var(--brand-soft);color:var(--brand)}
-.track li.cur{background:var(--brand);color:#fff;font-weight:600}
+/* progress line: a quiet guide, not buttons */
+.track{list-style:none;margin:4px 0 0;padding:0;display:flex;align-items:flex-start;width:100%;max-width:560px}
+.track li{flex:1 1 0;min-width:0;position:relative;padding-top:14px;font-size:.7rem;line-height:1.25;color:var(--muted);text-align:center;cursor:default}
+.track li::before{content:"";position:absolute;top:4px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--bg);border:1.5px solid var(--line);box-sizing:border-box;z-index:1}
+.track li::after{content:"";position:absolute;top:8px;left:-50%;width:100%;height:1.5px;background:var(--line)}
+.track li:first-child::after{display:none}
+.track li.done{color:var(--brand)}
+.track li.done::before{background:var(--brand);border-color:var(--brand)}
+.track li.done::after,.track li.cur::after{background:var(--brand)}
+.track li.cur{color:var(--ink);font-weight:600}
+.track li.cur::before{width:13px;height:13px;margin-left:-6.5px;top:2px;background:var(--bg);border:3px solid var(--brand)}
+/* the real decisions: large, filled, easy to tap */
+.decide .actions{gap:10px}
+.decide .btn{padding:12px 20px;font-size:1rem;font-weight:700;border-radius:10px;border-width:1.5px;border-color:#c9d3cf;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.decide .btn.primary{border-color:var(--brand);box-shadow:0 3px 10px rgba(15,110,80,.28)}
+.decide .btn.danger{background:var(--bg);border-color:var(--red);color:var(--red)}
+.decide .btn.danger:hover{background:var(--red-soft)}
+@media (max-width:640px){.decide .actions{flex-direction:column;align-items:stretch}.decide .btn{width:100%;text-align:center;padding:14px 18px}}
 .timeline{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
 .timeline li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;font-size:.9rem}
 .timeline .when{color:var(--muted);font-size:.8rem}
@@ -595,7 +609,7 @@ function reqView(r){
   ${showQ?`<section class="sec"><div class="head"><h2>Quotes</h2><div class="actions">${pmQ?'<span class="small muted">Add as many quotes as you like for each category</span>':''}${u.role!=='store'&&Object.values(r.quotes).some(a=>a.length)?`<button class="btn sm" onclick="A.xlsx('${r.id}',this)">Download comparison (Excel)</button>`:''}</div></div>
     ${contractBox(r)}${changesBox(r)}${cats.map((c,k)=>`<div class="box"><div class="boxh"><h3>${esc(c)}</h3>${pmQ||(u.id==='raunak'&&isOpen(r))?`<div class="actions"><button class="btn sm" onclick="A.sheet('${r.id}',${k})">Vendor sheet</button>${pmQ?`<button class="btn sm primary" onclick="A.addQuote('${r.id}',${k})">Add quote</button>`:''}</div>`:''}</div>${compareTable(r,c,k)}</div>`).join('')}${['final','issue','approved'].includes(r.stage)?awardBox(r):''}</section>`:''}
   ${pos.length?`<section class="sec"><h2>Purchase orders</h2><div class="list">${pos.map(poRow).join('')}</div></section>`:''}
-  ${act?`<section class="sec">${act}</section>`:''}
+  ${act?`<section class="sec decide">${act}</section>`:''}
   <section class="sec"><h2>Remarks and history</h2><ul class="timeline">${tl.map(x=>`<li><span class="when">${fmtDT(x.at)}</span><span><b>${esc(uname(x.by))}</b> ${esc(x.text)}</span></li>`).join('')}</ul></section>`;
 }
 

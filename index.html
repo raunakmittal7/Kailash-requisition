@@ -49,6 +49,16 @@ a{color:var(--brand)}
 .logo b{width:32px;height:32px;border-radius:8px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:.8rem;letter-spacing:.04em}
 .top .who{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .top .acct{display:flex;gap:8px;white-space:nowrap}
+.top .mebar{display:flex;align-items:center;gap:8px}
+@media (max-width:640px){
+  .top{justify-content:center;gap:8px}
+  .top .logo{width:100%;justify-content:center}
+  .top .who{margin-left:0;width:100%;justify-content:center}
+  .top .mebar{width:100%;justify-content:space-between}
+  .top .me{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top #syncst.muted{display:none}
+  .top .me .muted{display:none}
+}
 .layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;padding-block:20px 60px}
 .nav{display:flex;flex-direction:column;gap:2px;position:sticky;top:12px;align-self:start}
 .nav button{all:unset;cursor:pointer;padding:8px 12px;border-radius:8px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
@@ -379,8 +389,8 @@ function render(){
     <div class="who">
       ${u.role==='store'?`<div class="seg" style="padding:2px"><button class="${S.lang==='en'?'on':''}" onclick="A.lang('en')">English</button><button class="${S.lang==='hi'?'on':''}" onclick="A.lang('hi')">हिंदी</button></div>`:''}
       <span id="syncst" class="small muted">${esc(Live.status())}</span>
-      <span class="small"><b>${esc(u.name)}</b> <span class="muted">· ${roleName(u)}</span></span>
-      <span class="acct"><button class="btn sm" onclick="A.account()">My account</button><button class="btn sm" onclick="A.logout()">Log out</button></span>
+      <div class="mebar"><span class="small me"><b>${esc(u.name)}</b> <span class="muted">· ${roleName(u)}</span></span>
+      <span class="acct"><button class="btn sm" onclick="A.account()">My account</button><button class="btn sm" onclick="A.logout()">Log out</button></span></div>
     </div>
   </header>
   <div class="layout"><nav class="nav" aria-label="Main">${nav}</nav><main>${viewHtml()}</main></div>`;

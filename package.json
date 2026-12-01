@@ -2,8 +2,11 @@
   "name": "kailash-requisition",
   "private": true,
   "description": "Kailasha Group material requisition website. Static page plus one server function (api/read.js) for reading slips and quotes.",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.14.0"
+    "@anthropic-ai/sdk": "1.14.0",
+    "web-push": "3.6.7"
   }
 }

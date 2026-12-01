@@ -102,6 +102,8 @@
       stock_items: () => fetchAll('stock_items', 'created_at'),
       stock_moves: () => fetchAll('stock_moves', 'at'),
       qty_requests: () => fetchAll('qty_requests', 'created_at'),
+      // added by update 003; optional so the site still opens before that SQL is run
+      change_requests: () => fetchAll('change_requests', 'created_at', { optional: true }),
       activity: () => fetchAll('activity', 'id', { desc: true, max: 3000 })
     };
     if (office) Object.assign(jobs, {
@@ -139,7 +141,7 @@
       cats: { re: [], mfg: [] }, units: [], unitsPending: [], areas: {}, items: [],
       areaCounts: set.areaCounts || {}, areaDismissed: set.areaDismissed || [], terms: set.terms || [], catHistory: set.catHistory || {},
       vendors: [], aliases: {}, rateLists: [], contractMap: {}, deleg: {}, _delegIds: {},
-      reqs: [], pos: [], qty: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}
+      reqs: [], pos: [], qty: [], chg: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}
     };
     rebuildCompanies(S2);
     (T.categories || []).forEach(c => { if (S2.cats[c.kind] && !S2.cats[c.kind].includes(c.name)) S2.cats[c.kind].push(c.name); });
@@ -201,6 +203,7 @@
     });
     S2.pos.forEach(p => p.receipts.forEach(rc => S2.tally.unshift({ id: rc.gid, at: rc.at, po: p.no, vendor: S2.vendors.find(v => v.id === p.vendorId)?.name || '', text: 'Receipt ' + rc.lines.map((q, i) => q ? `${q} ${p.lines[i].unit} ${p.lines[i].name}` : '').filter(Boolean).join(', '), status: rc.synced ? 'Posted to Tally' : 'Waiting for Tally connector' })));
     S2.tally.sort((a, b) => b.at - a.at);
+    S2.chg = (T.change_requests || []).map(c => ({ ...c.extra, id: c.id, reqId: c.req, status: c.status, at: c.extra?.at || ts(c.created_at), by: c.extra?.by || key(c.created_by) }));
     S2.qty = (T.qty_requests || []).map(q => ({ ...q.extra, id: q.id, poId: q.po, status: q.status, at: q.extra?.at || ts(q.created_at), by: q.extra?.by || key(q.created_by) }));
 
     // stock
@@ -255,7 +258,8 @@
     { t: 'receipts', key: ['id'], mode: 'insert', rows: S => S.pos.flatMap(p => p.receipts.flatMap(rc => { rc.gid = rc.gid || uid2(); rc.rowIds = rc.rowIds || []; return rc.lines.map((q, i) => { if (!(+q > 0) || !p.lines[i]) return null; if (!rc.rowIds[i]) rc.rowIds[i] = uid2(); return { id: rc.rowIds[i], po_line: p.lines[i].id, qty: +q, extra: { group: rc.gid, challan: rc.challan || '', at: rc.at, idx: i } }; }).filter(Boolean); })) },
     { t: 'stock_items', key: ['id'], rows: S => S.stock.map(s => ({ id: s.id, site: s.site, name: s.name, unit: nn(s.unit), barcode: nn(s.barcode), extra: omit(s, ['id', 'site', 'name', 'unit', 'barcode', 'qty']) })) },
     { t: 'stock_moves', key: ['id'], mode: 'insert', rows: S => S.moves.map(m => ({ id: m.id, site: m.site, stock_item: m.itemId, qty: Math.abs(+m.qty), kind: { 'Opening stock': 'opening', Received: 'in', Issued: 'issue', Returned: 'return' }[m.kind] || 'in', extra: { label: m.kind, note: m.note || '', at: m.at } })) },
-    { t: 'qty_requests', key: ['id'], insertOnly: ['po'], rows: S => S.qty.map(q => ({ id: q.id, po: q.poId, status: q.status, extra: omit(q, ['id', 'poId', 'status']) })) }
+    { t: 'qty_requests', key: ['id'], insertOnly: ['po'], rows: S => S.qty.map(q => ({ id: q.id, po: q.poId, status: q.status, extra: omit(q, ['id', 'poId', 'status']) })) },
+    { t: 'change_requests', key: ['id'], insertOnly: ['req'], rows: S => (S.chg || []).filter(c => S.reqs.some(r => r.id === c.reqId)).map(c => ({ id: c.id, req: c.reqId, status: c.status, extra: omit(c, ['id', 'reqId', 'status']) })) }
   ];
   const kOf = (spec, row) => spec.key.map(c => row[c]).join('\u0001');
   function snapshot(S2) {
@@ -356,6 +360,7 @@
         const { error } = await sb.from('outbox').insert(out.map(m => ({ to_names: m.to, to_people: m.people, body: m.text, kind: m.kind, to_mobile: nn(m.mobile) })));
         if (error) throw error;
         pendOut = pendOut.filter(m => !out.includes(m));
+        pushOut(out);
       }
       clearTimeout(offlineTry);
       setStatus('Saved');
@@ -412,6 +417,59 @@
     pendOut.push({ to: toText || (toIds || []).map(uname).join(', '), people, text, kind, mobile: mobile ? mobile.replace(/[^\d+]/g, '') : null });
   };
 
+  /* ---------- phone pop-up notifications (web push) ---------- */
+  // After messages are saved, also ring the recipients' phones (if they turned pop-ups on). Never blocks saving.
+  async function pushOut(out) {
+    try {
+      const { data } = await sb.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) return;
+      for (const m of out) {
+        const people = (m.people || []).filter(x => x !== meId);
+        if (!people.length) continue;
+        fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ people, title: m.kind === 'urgent' ? 'Urgent: Kailasha Requisitions' : 'Kailasha Requisitions', body: m.text, url: '/' }) }).catch(() => {});
+      }
+    } catch (e) { /* pop-ups are a bonus; WhatsApp still goes */ }
+  }
+  const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+  // 'unsupported' | 'ios-home' (iPhone: add to Home Screen first) | 'off' | 'on' | 'blocked' | 'not-ready'
+  Live.pushState = async () => {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (!pushSupported()) return ios && !standalone ? 'ios-home' : 'unsupported';
+    if (Notification.permission === 'denied') return 'blocked';
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && await reg.pushManager.getSubscription();
+      return sub && Notification.permission === 'granted' ? 'on' : 'off';
+    } catch (e) { return 'off'; }
+  };
+  Live.pushOn = async () => {
+    if (!pushSupported()) return 'unsupported';
+    const cfg = await fetch('/api/push').then(r => r.json()).catch(() => null);
+    if (!cfg?.ready || !cfg.key) return 'not-ready';
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return perm === 'denied' ? 'blocked' : 'off';
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(cfg.key) });
+    const j = sub.toJSON();
+    const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, person: meId, sub: j }, { onConflict: 'endpoint' });
+    if (error) throw error;
+    return 'on';
+  };
+  Live.pushOff = async () => {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+    } catch (e) {}
+    return 'off';
+  };
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+
   /* ---------- loading and refreshing ---------- */
   function localLang() { try { return localStorage.getItem('kg-lang') || 'en'; } catch (e) { return 'en'; } }
   Live.setLang = l => { try { localStorage.setItem('kg-lang', l); } catch (e) {} };
@@ -438,8 +496,11 @@
     setStatus('Saved');
     if (!quiet || changed) render();
     signPhotos().then(x => { if (x) render(); }).catch(() => {});
+    // once per session: remove requisitions rejected more than 7 days ago (database update 003)
+    if (!purged && myDbRole && myDbRole !== 'store') { purged = true; sb.rpc('purge_old_rejected').then(({ data }) => { if (data > 0) reload(true); }, () => {}); }
     return changed;
   }
+  let purged = false;
   Live.reload = reload;
 
   function idle() {
@@ -460,7 +521,7 @@
 
   /* ---------- logging in and out ---------- */
   function emptyS() {
-    return { v: 4, me: null, lang: localLang(), users: [], sites: [], _cos: [], cats: { re: [], mfg: [] }, units: [], unitsPending: [], areas: {}, items: [], areaCounts: {}, areaDismissed: [], terms: [], catHistory: {}, vendors: [], aliases: {}, rateLists: [], contractMap: {}, deleg: {}, _delegIds: {}, reqs: [], pos: [], qty: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}, counters: {} };
+    return { v: 4, me: null, lang: localLang(), users: [], sites: [], _cos: [], cats: { re: [], mfg: [] }, units: [], unitsPending: [], areas: {}, items: [], areaCounts: {}, areaDismissed: [], terms: [], catHistory: {}, vendors: [], aliases: {}, rateLists: [], contractMap: {}, deleg: {}, _delegIds: {}, reqs: [], pos: [], qty: [], chg: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}, counters: {} };
   }
   Live.emptyS = emptyS;
 

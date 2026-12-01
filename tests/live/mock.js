@@ -51,7 +51,8 @@ http.createServer(async (req, res) => {
       const names = at.n || [], vals = [], parts = [];
       names.forEach((n, i) => { if (!(n in b)) return; const t = at.t[i]; let v = b[n]; if (t === 'jsonb' || t === 'json') v = JSON.stringify(v); vals.push(v); parts.push(`${ident(n)} => $${vals.length}::${t}`); });
       const r = await asUser(sub, c => c.query(`select to_jsonb(${ident(fn)}(${parts.join(',')})) as v`, vals));
-      LOG.push(['rpc', fn]); return send(res, 200, r.rows[0].v);
+      const set = (await pool.query('select bool_or(proretset) s from pg_proc where proname=$1', [fn])).rows[0].s;
+      LOG.push(['rpc', fn]); return send(res, 200, set ? r.rows.map(x => x.v) : r.rows[0].v);
     }
     if (p.startsWith('/rest/v1/')) {
       const t = p.slice(9);
@@ -79,10 +80,10 @@ http.createServer(async (req, res) => {
       if (files[k]) { res.writeHead(200, { 'content-type': 'image/jpeg' }); return res.end(files[k]); }
       return send(res, 404, {});
     }
-    if (p === '/api/read') { // the Vercel function, run in-process
+    if (p === '/api/read' || p === '/api/push') { // the Vercel functions, run in-process
       const raw = req.method === 'POST' ? (await body(req)).toString() : '';
       req.body = raw ? JSON.parse(raw) : undefined;
-      return require(path.join(ROOT, 'api', 'read.js'))(req, res);
+      return require(path.join(ROOT, 'api', p.slice(5) + '.js'))(req, res);
     }
     if (p === '/config.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end(`window.KG_CONFIG={url:'http://localhost:${PORT}',key:'sb_publishable_test',loginDomain:'@phone.kailasha.local'}`); }
     const f = path.join(ROOT, p === '/' ? 'index.html' : p);

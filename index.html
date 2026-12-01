@@ -17,8 +17,10 @@
 <style>
 /* Layout: quiet white workspace, left rail on wide screens, scrolling tab strip on phones. Colour only for status. Light theme only, by request. */
 :root{
-  --bg:#ffffff; --soft:#f6f8f7; --ink:#18201c; --muted:#68736d; --line:#e5e9e7;
-  --brand:#0e7a5c; --brand-soft:#e7f4ef; --amber:#b86e00; --amber-soft:#fdf3e2;
+  --bg:#ffffff; --soft:#f5f7fb; --ink:#1a1d33; --muted:#666b80; --line:#e3e7ef;
+  /* Kailasha Group logo colours: blue main, orange accent, navy headings. Green stays for approval and good news. */
+  --brand:#0b74d1; --brand-soft:#e8f2fc; --navy:#0b0b45; --accent:#ff8a5b; --accent-ink:#c2521f; --accent-soft:#fff1eb;
+  --ok:#0e7a5c; --ok-soft:#e7f4ef; --amber:#b86e00; --amber-soft:#fdf3e2;
   --red:#c0352b; --red-soft:#fcebea; --blue:#2858b8; --blue-soft:#eaf0fb;
   --sans:"Inter","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -27,7 +29,7 @@
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--ink)}
 body{font-family:var(--sans);font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+h1,h2,h3{margin:0;color:var(--navy);font-weight:600;letter-spacing:-.01em;text-wrap:balance}
 h1{font-size:1.5rem} h2{font-size:1.15rem} h3{font-size:1rem}
 p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -40,7 +42,10 @@ a{color:var(--brand)}
 .syncbad{color:#b4231b;font-weight:600}
 .beta{max-width:1180px;margin:0 auto;padding-block:8px;font-size:.8rem;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .top{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;padding-block:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;font-weight:600}
+.logo{display:flex;align-items:center;gap:12px;font-weight:600}
+.logoimg{height:30px;width:auto;display:block}
+.apptag{color:var(--navy);font-size:.95rem;padding-left:12px;border-left:1.5px solid var(--accent)}
+.logo.lgn{flex-direction:column;gap:10px;align-items:center;margin-bottom:8px}.logo.lgn .logoimg{height:48px}.logo.lgn .apptag{border:0;padding:0;color:var(--muted);font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}
 .logo b{width:32px;height:32px;border-radius:8px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:.8rem;letter-spacing:.04em}
 .top .who{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;padding-block:20px 60px}
@@ -90,7 +95,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:24px}
 .empty{padding:20px 16px;color:var(--muted)}
 
 .chip{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.78rem;font-weight:500;background:var(--soft);color:var(--muted);white-space:nowrap}
-.chip.ok{background:var(--brand-soft);color:var(--brand)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
 .chip.soon{background:var(--amber-soft);color:var(--amber)}
 .chip.late,.chip.bad{background:var(--red-soft);color:var(--red)}
 .chip.info{background:var(--blue-soft);color:var(--blue)}
@@ -101,7 +106,7 @@ th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;verti
 th{font-weight:500;color:var(--muted);font-size:.8rem;background:var(--soft)}
 tr:last-child td{border-bottom:0}
 tfoot td{font-weight:600;background:var(--soft)}
-td.best{color:var(--brand);font-weight:600}
+td.best{color:var(--ok);font-weight:600}
 th small,td small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
 .thumb{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
 
@@ -131,13 +136,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-soft);bord
 .track li.done::before{background:var(--brand);border-color:var(--brand)}
 .track li.done::after,.track li.cur::after{background:var(--brand)}
 .track li.cur{color:var(--ink);font-weight:600}
-.track li.cur::before{width:13px;height:13px;margin-left:-6.5px;top:2px;background:var(--bg);border:3px solid var(--brand)}
+.track li.cur::before{width:13px;height:13px;margin-left:-6.5px;top:2px;background:var(--bg);border:3px solid var(--accent)}
 /* the real decisions: large, filled, easy to tap */
-.btn.edit{background:var(--blue-soft);border-color:#c5d4f2;color:var(--blue);font-weight:600}
+.btn.edit{background:var(--accent-soft);border-color:#ffc9b3;color:var(--accent-ink);font-weight:600}
 .btn.edit:hover{filter:brightness(.97)}
 .decide .actions{gap:10px}
 .decide .btn{padding:8px 16px;font-size:.95rem;font-weight:700;border-radius:8px;border-width:1.5px;border-color:#c9d3cf}
-.decide .btn.primary{border-color:var(--brand);box-shadow:0 2px 6px rgba(15,110,80,.25)}
+.decide .btn.primary{border-color:var(--brand);box-shadow:0 2px 6px rgba(11,116,209,.25)}
+.btn.primary.approve{background:var(--ok);border-color:var(--ok)}
+.decide .btn.primary.approve{box-shadow:0 2px 6px rgba(15,110,80,.25)}
 .decide .btn.danger{background:var(--bg);border-color:var(--red);color:var(--red)}
 .decide .btn.danger:hover{background:var(--red-soft)}
 .timeline{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
@@ -145,7 +152,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-soft);bord
 .timeline .when{color:var(--muted);font-size:.8rem}
 .note{background:var(--amber-soft);border-radius:10px;padding:10px 14px;font-size:.9rem}
 .note.info{background:var(--blue-soft)}
-.note.good{background:var(--brand-soft)}
+.note.good{background:var(--ok-soft)}
 
 .bar{height:8px;border-radius:4px;background:var(--brand);min-width:2px}
 .barrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem}
@@ -221,8 +228,8 @@ tr.del td:last-child{opacity:1;text-decoration:none}
 .vrow:first-child{border-top:0}.vrow:hover{background:var(--soft)}
 .vrow input{width:18px;height:18px;flex:none}.vrow span{display:flex;flex-direction:column;min-width:0}.vrow small{color:var(--muted);font-size:.78rem}
 .rflag{display:block;font-size:.74rem;font-weight:600;margin-top:2px}
-.rflag.up,.flaglist .up{color:var(--red)}.rflag.down,.flaglist .down{color:var(--brand)}.rflag.same{color:var(--muted);font-weight:400}
-td.aw{box-shadow:inset 0 0 0 2px var(--brand)}
+.rflag.up,.flaglist .up{color:var(--red)}.rflag.down,.flaglist .down{color:var(--ok)}.rflag.same{color:var(--muted);font-weight:400}
+td.aw{box-shadow:inset 0 0 0 2px var(--ok)}
 .awpick{flex-direction:row!important;align-items:center;justify-content:flex-end;gap:4px!important;font-size:.76rem!important;color:var(--ink)!important;margin-top:4px;cursor:pointer}
 .awpick input{width:auto}
 .flaglist{margin:6px 0 0;padding-left:18px;font-size:.86rem}
@@ -367,7 +374,7 @@ function render(){
   const nav=navFor(u).map(([k])=>{const c=k==='home'?pendingFor(u).length:0;return `<button class="${view.v===k||(view.v==='req'&&k==='reqs')||(view.v==='po'&&k==='pos')||(view.v==='contract'&&k==='contracts')?'on':''}" onclick="A.go('${k}')"><span>${t(k)}</span>${c?`<span class="count">${c}</span>`:''}</button>`}).join('');
   app.innerHTML=`
   <header class="top">
-    <div class="logo"><b>KG</b><span>Kailasha Requisitions</span></div>
+    <div class="logo"><img src="logo.png" alt="Kailasha Group" class="logoimg"><span class="apptag">Requisitions</span></div>
     <div class="who">
       ${u.role==='store'?`<div class="seg" style="padding:2px"><button class="${S.lang==='en'?'on':''}" onclick="A.lang('en')">English</button><button class="${S.lang==='hi'?'on':''}" onclick="A.lang('hi')">हिंदी</button></div>`:''}
       <span id="syncst" class="small muted">${esc(Live.status())}</span>
@@ -407,7 +414,7 @@ function viewHtml(){
 /* ---------- login ---------- */
 function loginView(){
   return `<div class="login"><div class="lcard">
-    <div class="logo"><b>KG</b><span>Kailasha Group</span></div>
+    <div class="logo lgn"><img src="logo.png" alt="Kailasha Group" class="logoimg"><span class="apptag">Requisitions</span></div>
     <div><h1>Log in</h1><p class="muted">Material requisitions for all projects</p></div>
     <label>Mobile number<input id="lg_mob" inputmode="numeric" maxlength="14" autocomplete="username" placeholder="10-digit mobile number" value="${esc(lg.mob)}"></label>
     <div class="seg"><button class="${lg.mode==='pw'?'on':''}" onclick="A.lgMode('pw')">Password</button><button class="${lg.mode==='otp'?'on':''}" onclick="A.lgMode('otp')">WhatsApp code</button></div>
@@ -591,10 +598,10 @@ function reqView(r){
   let act='';
   if(canAct(r)){
     const o=ownerOf(r),behalf=o!=='pm'&&o!=='store'&&o!==u.id?`<p class="note info">You are acting on behalf of ${esc(uname(o))}, who has handed over approvals.</p>`:'';
-    if(r.stage==='ajay_ok'||r.stage==='ravi_ok')act=`${behalf}<div class="actions"><button class="btn primary" onclick="A.approve('${r.id}')">Approve</button><button class="btn" onclick="A.sendBack('${r.id}')">Send back for clarification</button><button class="btn danger" onclick="A.reject('${r.id}')">Reject</button></div>`;
+    if(r.stage==='ajay_ok'||r.stage==='ravi_ok')act=`${behalf}<div class="actions"><button class="btn primary approve" onclick="A.approve('${r.id}')">Approve</button><button class="btn" onclick="A.sendBack('${r.id}')">Send back for clarification</button><button class="btn danger" onclick="A.reject('${r.id}')">Reject</button></div>`;
     if(r.stage==='quotes'){const sc2=smallCheck(r);act=(sc2.ok?`<p class="note good"><b>Small order:</b> ${rs(sc2.total)} incl. GST, and every rate is the same or lower than the last order. You can place this order yourself without Raunak's confirmation. Raunak will be informed.</p>`:'')}
     if(r.stage==='quotes')act+=`<div class="actions">${smallCheck(r).ok?`<button class="btn primary" onclick="A.smallOrder('${r.id}')">Place order directly (under ${rs(SMALL_LIMIT)})</button>`:''}<button class="btn ${smallCheck(r).ok?'':'primary'}" onclick="A.toFinal('${r.id}')">Send comparison to Raunak</button><button class="btn" onclick="A.sendBack('${r.id}')">Send back to storekeeper</button></div>`;
-    if(r.stage==='final')act=`${behalf}<p class="small muted">Pick the vendor for each item in the tables above. The cheapest is picked already. The procurement manager then issues the POs, one per vendor.</p><div class="actions"><button class="btn primary" onclick="A.confirmVendors('${r.id}')">Confirm vendors</button><button class="btn" onclick="A.pmDecide('${r.id}')">Let procurement manager decide</button><button class="btn" onclick="A.moreQuotes('${r.id}')">Ask for more quotes</button><button class="btn" onclick="A.sendBack('${r.id}')">Send back to storekeeper</button><button class="btn danger" onclick="A.reject('${r.id}')">Reject</button></div>`;
+    if(r.stage==='final')act=`${behalf}<p class="small muted">Pick the vendor for each item in the tables above. The cheapest is picked already. The procurement manager then issues the POs, one per vendor.</p><div class="actions"><button class="btn primary approve" onclick="A.confirmVendors('${r.id}')">Confirm vendors</button><button class="btn" onclick="A.pmDecide('${r.id}')">Let procurement manager decide</button><button class="btn" onclick="A.moreQuotes('${r.id}')">Ask for more quotes</button><button class="btn" onclick="A.sendBack('${r.id}')">Send back to storekeeper</button><button class="btn danger" onclick="A.reject('${r.id}')">Reject</button></div>`;
     if(r.stage==='issue'){const n=Object.keys(awardSummary(r).by).length;act=`${r.pmDecides?'<p class="note info">Raunak asked you to choose the vendors. Pick the vendor for each item in the tables above. The cheapest is picked already.</p>':`<p class="note good">${esc(uname(r.awardBy||'raunak'))} confirmed the vendors. Issue the purchase orders below.</p>`}${s.companies.length>1?`<label style="max-width:360px">Bill to company<select onchange="R('${r.id}').company=this.value;save()">${s.companies.map(c=>`<option ${c===(r.company||s.companies[0])?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}<div class="actions"><button class="btn primary" onclick="A.issuePOs('${r.id}')">Issue ${n>1?n+' purchase orders':'purchase order'}</button><button class="btn" onclick="A.sendBack('${r.id}')">Send back to storekeeper</button></div>`}
     if(r.stage==='clarify')act=`<div class="sec"><p class="note"><b>${esc(uname(r.remarks.filter(x=>x.kind==='Sent back').slice(-1)[0]?.by))} asked:</b> ${esc(r.remarks.filter(x=>x.kind==='Sent back').slice(-1)[0]?.text)}</p><p class="small muted">Add the missing details in the items above, then reply.</p><label>Your reply<textarea id="reply" placeholder="e.g. Photo added. Wire is 12 gauge, 1 roll = 25 kg."></textarea></label><div class="actions"><button class="btn primary" onclick="A.resubmit('${r.id}')">Send reply and resubmit</button></div></div>`;
   }
@@ -635,7 +642,7 @@ function poView(p){
   ${p.status==='closed'?`<p class="note info">Closed. ${esc(p.closeNote)}</p>`:''}
   ${act?`<div class="actions">${act}</div>`:''}
   <div class="podoc">
-    <div class="lh"><div><div class="name">KAILASHA GROUP</div><div class="small muted">Siliguri, West Bengal</div></div><div style="text-align:right"><div style="font-weight:600;letter-spacing:.08em">PURCHASE ORDER</div><div class="mono">${p.no}</div><div class="small muted">${fmtD(p.createdAt)}</div></div></div>
+    <div class="lh"><div><img src="logo.png" alt="KAILASHA GROUP" style="height:46px;width:auto;display:block;margin-bottom:6px"><div class="small muted">Siliguri, West Bengal</div></div><div style="text-align:right"><div style="font-weight:600;letter-spacing:.08em">PURCHASE ORDER</div><div class="mono">${p.no}</div><div class="small muted">${fmtD(p.createdAt)}</div></div></div>
     <div class="pometa">
       <div><h4>Bill to</h4>${esc(p.company)}<br><span class="muted">${esc(coInfo(p.company).address||'')}${coInfo(p.company).address?'<br>':''}GSTIN: ${esc(coInfo(p.company).gstin||'Applied for')}</span></div>
       <div><h4>Vendor</h4>${esc(v?.name)}<br><span class="muted">GSTIN: ${esc(v?.gstin||'not given')}<br>${esc(v?.phone)}</span></div>
@@ -1206,7 +1213,7 @@ function buildSheet(wb,r,cat){
   ws.pageSetup.printTitlesRow='5:7';ws.headerFooter.oddFooter='&L'+r.no+'&RPage &P of &N';
   const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),green=fill('FFDDF1E8'),grey=fill('FFF2F4F3'),amber=fill('FFFDF3E2');
   const thin={style:'thin',color:{argb:'FFBFC7C2'}},box={top:thin,left:thin,bottom:thin,right:thin},NUM='#,##,##0.00',INT='#,##,##0.##';
-  ws.mergeCells(1,1,1,last);ws.getCell(1,1).value='KAILASHA GROUP · QUOTE COMPARISON';ws.getCell(1,1).font={bold:true,size:14,color:{argb:'FF0E7A5C'}};
+  ws.mergeCells(1,1,1,last);ws.getCell(1,1).value='KAILASHA GROUP · QUOTE COMPARISON';ws.getCell(1,1).font={bold:true,size:14,color:{argb:'FF0B74D1'}};
   ws.mergeCells(2,1,2,last);ws.getCell(2,1).value=`Requisition ${r.no}   ·   ${site(r.site).name}   ·   ${cat}`;ws.getCell(2,1).font={bold:true};
   ws.mergeCells(3,1,3,last);ws.getCell(3,1).value=`Needed by ${fmtD(r.deadline)}   ·   Prepared ${fmtDT(now())} by ${uname(S.me)}   ·   Status: ${STAGE[r.stage].label}`;ws.getCell(3,1).font={color:{argb:'FF68736D'}};
   ['S.No','Item','Qty','Unit','Last order rate'].forEach((h,i)=>{ws.mergeCells(5,i+1,7,i+1);ws.getCell(5,i+1).value=h});

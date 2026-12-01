@@ -171,7 +171,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-soft);bord
 /* purchase order document */
 .podoc{border:1px solid var(--line);border-radius:12px;padding:28px;display:flex;flex-direction:column;gap:18px;background:#fff}
 .lh{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--brand);padding-bottom:14px}
-.lh .name{font-size:1.35rem;font-weight:700;letter-spacing:.12em;color:var(--brand)}
+.lh .name{font-size:1.35rem;font-weight:700;letter-spacing:.02em;color:var(--navy)}
 .pometa{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;font-size:.88rem}
 .pometa h4{margin:0 0 4px;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
 .terms{font-size:.82rem;color:var(--muted);margin:0;padding-left:18px}
@@ -652,7 +652,7 @@ function poView(p){
   ${p.status==='closed'?`<p class="note info">Closed. ${esc(p.closeNote)}</p>`:''}
   ${act?`<div class="actions">${act}</div>`:''}
   <div class="podoc">
-    <div class="lh"><div><img src="logo.png" alt="KAILASHA GROUP" style="height:46px;width:auto;display:block;margin-bottom:6px"><div class="small muted">Siliguri, West Bengal</div></div><div style="text-align:right"><div style="font-weight:600;letter-spacing:.08em">PURCHASE ORDER</div><div class="mono">${p.no}</div><div class="small muted">${fmtD(p.createdAt)}</div></div></div>
+    <div class="lh"><div><div class="name">${esc(p.company||'')}</div><div class="small muted">${esc(coInfo(p.company).address||'Siliguri, West Bengal')}</div></div><div style="text-align:right"><div style="font-weight:600;letter-spacing:.08em">PURCHASE ORDER</div><div class="mono">${p.no}</div><div class="small muted">${fmtD(p.createdAt)}</div></div></div>
     <div class="pometa">
       <div><h4>Bill to</h4>${esc(p.company)}<br><span class="muted">${esc(coInfo(p.company).address||'')}${coInfo(p.company).address?'<br>':''}GSTIN: ${esc(coInfo(p.company).gstin||'Applied for')}</span></div>
       <div><h4>Vendor</h4>${esc(v?.name)}<br><span class="muted">GSTIN: ${esc(v?.gstin||'not given')}<br>${esc(v?.phone)}</span></div>
@@ -966,7 +966,7 @@ A.issuePOs=id=>{const r=R(id),s=site(r.site),company=r.company||s.companies[0],m
   log(`Issued ${made.length>1?made.length+' purchase orders':'purchase order'}: ${made.map(p=>p.no).join(', ')}`,r.no);
   r.stage='approved';r.stageSince=now();
   send([...targets('store',r.site),...targets('raunak')],`${r.no}: PO ${made.map(p=>p.no+' ('+V(p.vendorId).name+')').join(', ')} issued.`,'PO issued');
-  made.forEach(p=>send([],`Purchase order ${p.no} from Kailasha Group. PDF attached.`,'PO to vendor',now(),`${V(p.vendorId).name} (${V(p.vendorId).phone})`));
+  made.forEach(p=>send([],`Purchase order ${p.no} from ${p.company}. PDF attached.`,'PO to vendor',now(),`${V(p.vendorId).name} (${V(p.vendorId).phone})`));
   render();toast(made.length>1?`${made.length} purchase orders issued`:'Purchase order issued')};
 /* ---------- rate contracts (brand price list + agreed discount) ---------- */
 function discFactor(d){return String(d||'0').split('+').map(x=>parseFloat(x)||0).reduce((f,p)=>f*(1-p/100),1)}
@@ -1296,13 +1296,13 @@ function rfqHtml(d){
   <tbody>${d.items.map((it,i)=>`<tr><td>${i+1}</td><td><b>${esc(it.name)}</b>${rfqDesc(it)?`<small style="white-space:pre-line">${esc(rfqDesc(it))}</small>`:''}</td><td></td><td class="num">${nf(it.qty)} ${esc(it.unit)}</td><td></td><td>${esc(it.unit)}</td><td></td></tr>`).join('')}
   <tr><td></td><td><i>Freight / loading, if any</i></td><td></td><td></td><td></td><td></td><td></td></tr></tbody>
   <tfoot><tr><td></td><td>Total</td><td></td><td></td><td></td><td></td><td></td></tr></tfoot></table></div>
-  <div class="rfq-f"><div><small>Terms</small><ol>${RFQ_TERMS.map(t2=>`<li>${esc(t2)}</li>`).join('')}</ol></div><div class="rfq-s"><b>for KAILASHA GROUP</b><span>Authorised Signatory</span></div></div></div>`}
+  <div class="rfq-f"><div><small>Terms</small><ol>${RFQ_TERMS.map(t2=>`<li>${esc(t2)}</li>`).join('')}</ol></div><div class="rfq-s"><b>for ${esc(String(d.co||'').toUpperCase())}</b><span>Authorised Signatory</span></div></div></div>`}
 async function pdfMaker(){if(window.jspdf?.jsPDF&&window.jspdf.jsPDF.API.autoTable)return window.jspdf.jsPDF;await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js');return window.jspdf.jsPDF}
 function rfqPdf(J,d){
   const doc=new J({unit:'mm',format:'a4'}),L=10,W=190,R=L+W,M=L+W/2,ink=[24,32,28],mute=[104,115,109],line=[120,128,124];
   doc.setDrawColor(...line);doc.setLineWidth(.25);doc.setTextColor(...ink);
   doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('REQUEST FOR QUOTATION',105,15,{align:'center'});
-  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...mute);doc.text('Kailasha Group · please fill in rates and return, or send your proforma invoice',105,19.5,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...mute);doc.text(d.co+' · please fill in rates and return, or send your proforma invoice',105,19.5,{align:'center'});
   const top=22;
   const block=(x,y,w,label,bold,lines)=>{doc.setFontSize(7.5);doc.setTextColor(...mute);doc.setFont('helvetica','normal');doc.text(label,x+2,y+4);doc.setTextColor(...ink);doc.setFont('helvetica','bold');doc.setFontSize(9.5);let yy=y+8.5;doc.splitTextToSize(bold,w-4).forEach(t2=>{doc.text(t2,x+2,yy);yy+=4});doc.setFont('helvetica','normal');doc.setFontSize(8);lines.filter(Boolean).forEach(l=>doc.splitTextToSize(l,w-4).forEach(t2=>{doc.text(t2,x+2,yy);yy+=3.6}))};
   const h1=34,h2=30;
@@ -1331,12 +1331,12 @@ function rfqPdf(J,d){
   const th=44;doc.rect(L,y,W,th);doc.line(L+W*0.62,y,L+W*0.62,y+th);
   doc.setTextColor(...mute);doc.text('Terms',L+2,y+4);doc.setTextColor(...ink);doc.setFontSize(7.8);let yy=y+8;
   RFQ_TERMS.forEach((t2,i)=>doc.splitTextToSize(`${i+1}. ${t2}`,W*0.62-5).forEach(l=>{doc.text(l,L+2,yy);yy+=3.5}));
-  doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text('for KAILASHA GROUP',R-2,y+5,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Authorised Signatory',R-2,y+th-3,{align:'right'});
+  doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text('for '+String(d.co||'').toUpperCase(),R-2,y+5,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Authorised Signatory',R-2,y+th-3,{align:'right'});
   y+=th;doc.rect(L,y,W,16);doc.setFontSize(7.5);doc.setTextColor(...mute);doc.text("Supplier's seal and signature",L+2,y+4);doc.text('Date',L+W*0.62+2,y+4);
   doc.setFontSize(7);doc.text('This is a computer generated document.',105,y+21,{align:'center'});
   return doc}
 A.sheet=(rid,k)=>{const r=R(rid),cat=catsOf(r)[k],its=r.items.filter(i=>i.cat===cat);
-  tmp.sheet=`Kailasha Group · Request for quotation\nRef: ${r.no} · ${cat}\nDeliver to: ${site(r.site).name}\nNeeded by: ${fmtD(r.deadline)}\n\n${its.map((it,i)=>`${i+1}. ${it.name}: ${nf(it.qty)} ${it.unit}${it.subUnit?' ('+it.subUnit+')':''}${it.brand?', brand '+it.brand+' or equal':''}${it.spec?'\n   '+it.spec:''}`).join('\n')}\n\nPlease reply with your rate per unit, GST % and delivery time.`;
+  tmp.sheet=`${r.company||site(r.site).companies[0]||''} · Request for quotation\nRef: ${r.no} · ${cat}\nDeliver to: ${site(r.site).name}\nNeeded by: ${fmtD(r.deadline)}\n\n${its.map((it,i)=>`${i+1}. ${it.name}: ${nf(it.qty)} ${it.unit}${it.subUnit?' ('+it.subUnit+')':''}${it.brand?', brand '+it.brand+' or equal':''}${it.spec?'\n   '+it.spec:''}`).join('\n')}\n\nPlease reply with your rate per unit, GST % and delivery time.`;
   tmp.sv=[];tmp.svq='';tmp.svr={rid,k};
   modal(`<h2>Request for quotation · ${esc(cat)}</h2>
   <div class="sec" style="gap:6px"><span class="small muted">Send to (choose one or more vendors)</span>

@@ -374,7 +374,7 @@ function render(){
   const nav=navFor(u).map(([k])=>{const c=k==='home'?pendingFor(u).length:0;return `<button class="${view.v===k||(view.v==='req'&&k==='reqs')||(view.v==='po'&&k==='pos')||(view.v==='contract'&&k==='contracts')?'on':''}" onclick="A.go('${k}')"><span>${t(k)}</span>${c?`<span class="count">${c}</span>`:''}</button>`}).join('');
   app.innerHTML=`
   <header class="top">
-    <div class="logo"><img src="logo.png" alt="Kailasha Group" class="logoimg"><span class="apptag">Requisitions</span></div>
+    <div class="logo"><img src="logo.png" alt="Kailasha Group" class="logoimg"></div>
     <div class="who">
       ${u.role==='store'?`<div class="seg" style="padding:2px"><button class="${S.lang==='en'?'on':''}" onclick="A.lang('en')">English</button><button class="${S.lang==='hi'?'on':''}" onclick="A.lang('hi')">हिंदी</button></div>`:''}
       <span id="syncst" class="small muted">${esc(Live.status())}</span>

@@ -75,6 +75,22 @@ main{min-width:0;display:flex;flex-direction:column;gap:24px}
 
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .sec{display:flex;flex-direction:column;gap:12px}
+.pv-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.pv-tabs button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--muted);font-weight:500}
+.pv-tabs button.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:600}
+.pv-tabs .c{font-size:.78rem;margin-left:4px;opacity:.8}
+.pcat{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pcat>h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:12px 16px;background:var(--soft);font-size:1rem}
+.pcat>h3 .small{font-weight:400}
+.preq{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:12px 16px;border-top:1px solid var(--line)}
+.preq:hover{background:var(--soft)}
+.preq:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.preq .ph{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.preq ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.preq li{display:flex;justify-content:space-between;gap:12px;font-size:.9rem}
+.preq li .q{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.preq li small{color:var(--muted)}
+.pfoot{display:flex;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
 .box{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .boxh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
@@ -313,7 +329,7 @@ const SERVER_READ={limits:async()=>({images:{maxCount:5}}),async json(prompt,{im
 /* ---------- state ---------- */
 let S=null;
 function save(){if(window.Live)Live.save()}
-let view={v:'home',id:null}, draft=null, tmp={}, filt={q:'',stage:'',site:''};
+let view={v:'home',id:null}, draft=null, tmp={}, filt={q:'',stage:'',site:'',mode:'list',proj:'',projAll:false};
 const REJECT_KEEP_DAYS=7; // rejected requisitions are deleted automatically after this many days (database job)
 let lg={mode:'pw',otp:null,mob:''};
 
@@ -580,13 +596,42 @@ function newReqView(){
 /* ---------- requisitions list and detail ---------- */
 function reqsView(){
   const u=me();
-  return `<div class="head"><h1>${t('reqs')}</h1>${u.role==='store'?`<button class="btn primary" onclick="A.go('newreq')">${t('newreq')}</button>`:''}</div>
+  const office=u.role!=='store';
+  const modeBar=office?`<div class="seg" role="group" aria-label="How to show requisitions" style="max-width:420px"><button class="${filt.mode==='list'?'on':''}" onclick="A.reqMode('list')">One by one</button><button class="${filt.mode==='proj'?'on':''}" onclick="A.reqMode('proj')">Combined by project</button></div>`:'';
+  if(office&&filt.mode==='proj')return `<div class="head"><h1>${t('reqs')}</h1></div>${modeBar}${projView()}`;
+  return `<div class="head"><h1>${t('reqs')}</h1>${u.role==='store'?`<button class="btn primary" onclick="A.go('newreq')">${t('newreq')}</button>`:''}</div>${modeBar}
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
     <label>Search<input value="${esc(filt.q)}" oninput="filt.q=this.value;A.listOnly()" placeholder="Number or item"></label>
     <label>Stage<select onchange="filt.stage=this.value;A.listOnly()"><option value="">All except rejected</option><option value="_open" ${filt.stage==='_open'?'selected':''}>Open only</option>${Object.entries(STAGE).map(([k,s])=>`<option value="${k}" ${filt.stage===k?'selected':''}>${s.label}</option>`).join('')}</select></label>
     ${u.role!=='store'?`<label>Project<select onchange="filt.site=this.value;A.listOnly()"><option value="">All projects</option>${S.sites.map(s=>`<option value="${s.code}" ${filt.site===s.code?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}
   </div>
   <div class="list" id="reqlist">${reqListHtml()}</div>`;
+}
+/* Combined view: every requisition of one project together, grouped by category (items are NOT merged). */
+function projView(){
+  const all=visibleReqs().filter(r=>r.stage!=='rejected');
+  const sites=S.sites.filter(s=>all.some(r=>r.site===s.code));
+  if(!sites.length)return '<p class="empty">No requisitions yet.</p>';
+  if(!sites.some(s=>s.code===filt.proj))filt.proj=sites[0].code;
+  const sc=filt.proj,inc=r=>r.site===sc&&(filt.projAll||isOpen(r));
+  const reqs=all.filter(inc).sort((a,b)=>a.deadline-b.deadline);
+  const tabs=`<div class="pv-tabs" role="group" aria-label="Project">${sites.map(s=>`<button class="${s.code===sc?'on':''}" onclick="A.reqProj('${s.code}')">${esc(s.name)}<span class="c">${all.filter(r=>r.site===s.code&&(filt.projAll||isOpen(r))).length}</span></button>`).join('')}</div>`;
+  const cats=[...new Set(reqs.flatMap(r=>r.items.map(i=>i.cat||'Others')))].sort((a,b)=>a.localeCompare(b));
+  const lines=reqs.reduce((n,r)=>n+r.items.length,0);
+  let tot=0;
+  const boxes=cats.map(c=>{let est=0,miss=0,n=0;
+    const rows=reqs.filter(r=>r.items.some(i=>(i.cat||'Others')===c)).map(r=>{const its=r.items.filter(i=>(i.cat||'Others')===c);n+=its.length;
+      its.forEach(it=>{const l=lastRate(it.name,r.site,r.id);if(l)est+=l.rate*it.qty;else miss++});
+      return `<button class="preq" onclick="A.go('req','${r.id}')"><div class="ph"><span><span class="mono">${r.no}</span></span><span class="side" style="display:flex;gap:6px;flex-wrap:wrap">${dueChip(r.deadline,!isOpen(r))}${stagePill(r)}</span></div>
+        <ul>${its.map(it=>`<li><span>${esc(it.name)}${it.brand?` <small>· ${esc(it.brand)}</small>`:''}${it.areaType==='specific'&&it.areaName?` <small>· ${esc(it.areaName)}</small>`:''}</span><span class="q">${nf(it.qty)} ${esc(it.unit)}</span></li>`).join('')}</ul></button>`}).join('');
+    tot+=est;
+    const r0=reqs.filter(r=>r.items.some(i=>(i.cat||'Others')===c)).length;
+    return `<section class="pcat"><h3><span>${esc(c)}</span><span class="small muted">${r0} requisition${r0>1?'s':''} · ${n} item${n>1?'s':''}</span></h3>${rows}
+      <div class="pfoot"><span>Estimated at last order rates${miss?` (${miss} item${miss>1?'s':''} with no past order)`:''}</span><b class="num" style="color:var(--ink)">${est?rs(est):'—'}</b></div></section>`}).join('');
+  return `${tabs}
+  <div class="tiles"><div class="tile"><div class="n">${reqs.length}</div><div class="l">${filt.projAll?'Requisitions':'Open requisitions'}</div></div><div class="tile"><div class="n">${lines}</div><div class="l">Items</div></div><div class="tile"><div class="n">${cats.length}</div><div class="l">Categories</div></div><div class="tile"><div class="n" style="font-size:1.25rem;padding-top:5px">${tot?rs(tot):'—'}</div><div class="l">Estimated value</div></div></div>
+  <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" style="width:auto" ${filt.projAll?'checked':''} onchange="A.reqProjAll(this.checked)">Also show requisitions whose PO is already issued</label>
+  ${boxes||'<p class="empty">No open requisitions for this project.</p>'}`;
 }
 function reqListHtml(){
   const q=filt.q.toLowerCase();
@@ -832,6 +877,7 @@ A.setCat=(rid,iid,c)=>{const r=R(rid),it=r.items.find(i=>i.id===iid);if(!it||it.
   const ty=site(r.site).type,m=S.items.find(x=>x.type===ty&&x.name.toLowerCase()===it.name.toLowerCase());if(m)m.cat=c;S.catHistory[ty+'|'+it.name.toLowerCase()]=c;
   log(`Category of ${it.name} changed from ${old} to ${c}`,r.no);render();toast('Category changed')};
 A.close=()=>{const m=document.getElementById('modal');m.hidden=true;m.innerHTML=''};
+A.reqMode=m=>{filt.mode=m;render()};A.reqProj=c=>{filt.proj=c;render()};A.reqProjAll=v=>{filt.projAll=v;render()};
 A.listOnly=()=>{document.getElementById('reqlist').innerHTML=reqListHtml()};
 A.lang=l=>{S.lang=l;Live.setLang(l);render()};
 A.logout=()=>{lg={mode:'pw',otp:null,mob:''};Live.logout()};

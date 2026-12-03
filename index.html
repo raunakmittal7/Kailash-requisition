@@ -82,8 +82,8 @@ main{min-width:0;display:flex;flex-direction:column;gap:24px}
 .pcat{border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .pcat>h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:12px 16px;background:var(--soft);font-size:1rem}
 .pcat>h3 .small{font-weight:400}
-.preq{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:12px 16px;border-top:1px solid var(--line)}
-.preq:hover{background:var(--soft)}
+.preq{display:block;padding:12px 16px;border-top:1px solid var(--line)}
+.preq .linkbtn.mono{font-size:.95rem;color:var(--brand);font-weight:500}
 .preq:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 .preq .ph{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
 .preq ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
@@ -338,7 +338,7 @@ const me=()=>U(S.me);
 const uname=id=>id==='pm'?'Procurement Manager':(U(id)?.name||id);
 const site=c=>S.sites.find(s=>s.code===c);
 const V=id=>S.vendors.find(v=>v.id===id);
-const R=id=>S.reqs.find(r=>r.id===id);
+const R=id=>S.reqs.find(r=>r.id===id)||(tmp.pr&&tmp.pr.id===id?tmp.pr:undefined);
 const P=id=>S.pos.find(p=>p.id===id);
 const t=k=>{const a=T[k]||[k,k];return (me()?.role==='store'&&S.lang==='hi')?a[1]:a[0]};
 const catsFor=c=>site(c).type==='mfg'?S.cats.mfg:S.cats.re;
@@ -622,17 +622,26 @@ function projView(){
   const boxes=cats.map(c=>{let est=0,miss=0,n=0;
     const rows=reqs.filter(r=>r.items.some(i=>(i.cat||'Others')===c)).map(r=>{const its=r.items.filter(i=>(i.cat||'Others')===c);n+=its.length;
       its.forEach(it=>{const l=lastRate(it.name,r.site,r.id);if(l)est+=l.rate*it.qty;else miss++});
-      return `<button class="preq" onclick="A.go('req','${r.id}')"><div class="ph"><span><span class="mono">${r.no}</span></span><span class="side" style="display:flex;gap:6px;flex-wrap:wrap">${dueChip(r.deadline,!isOpen(r))}${stagePill(r)}</span></div>
-        <ul>${its.map(it=>`<li><span>${esc(it.name)}${it.brand?` <small>· ${esc(it.brand)}</small>`:''}${it.areaType==='specific'&&it.areaName?` <small>· ${esc(it.areaName)}</small>`:''}</span><span class="q">${nf(it.qty)} ${esc(it.unit)}</span></li>`).join('')}</ul></button>`}).join('');
+      const ed=Live.isBoss()&&isOpen(r)&&r.stage!=='clarify';
+      return `<div class="preq"><div class="ph"><button class="linkbtn mono" onclick="A.go('req','${r.id}')">${r.no}</button><span class="side" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${dueChip(r.deadline,!isOpen(r))}${stagePill(r)}${ed?`<button class="btn sm edit" onclick="A.projEdit('${r.id}')">Edit items</button>`:''}</span></div>
+        <ul>${its.map(it=>`<li><span>${esc(it.name)}${it.brand?` <small>· ${esc(it.brand)}</small>`:''}${it.areaType==='specific'&&it.areaName?` <small>· ${esc(it.areaName)}</small>`:''}${(it.changes||[]).length?` <span class="chg">${esc(it.changes[it.changes.length-1])}</span>`:''}</span><span class="q">${nf(it.qty)} ${esc(it.unit)}</span></li>`).join('')}</ul></div>`}).join('');
     tot+=est;
     const r0=reqs.filter(r=>r.items.some(i=>(i.cat||'Others')===c)).length;
     return `<section class="pcat"><h3><span>${esc(c)}</span><span class="small muted">${r0} requisition${r0>1?'s':''} · ${n} item${n>1?'s':''}</span></h3>${rows}
+      ${me().role==='pm'||Live.isBoss()?`<div class="pfoot" style="align-items:center"><span>One vendor sheet for all ${r0>1?r0+' requisitions':'of it'}. The same item is put on one line.</span><button class="btn sm" onclick="A.projSheet('${sc}',${esc(JSON.stringify(c))})">Vendor sheet</button></div>`:''}
       <div class="pfoot"><span>Estimated at last order rates${miss?` (${miss} item${miss>1?'s':''} with no past order)`:''}</span><b class="num" style="color:var(--ink)">${est?rs(est):'—'}</b></div></section>`}).join('');
-  return `${tabs}
+  const er=tmp.edit?.combo&&R(tmp.edit.rid);
+  const edBox=er&&er.site===sc?`<div id="projed"><p class="small muted" style="margin-bottom:6px">Editing <b class="mono">${er.no}</b> (all its categories). The storekeeper and the next approver see every change.</p>${editTable(er)}</div>`:'';
+  return `${tabs}${edBox}
   <div class="tiles"><div class="tile"><div class="n">${reqs.length}</div><div class="l">${filt.projAll?'Requisitions':'Open requisitions'}</div></div><div class="tile"><div class="n">${lines}</div><div class="l">Items</div></div><div class="tile"><div class="n">${cats.length}</div><div class="l">Categories</div></div><div class="tile"><div class="n" style="font-size:1.25rem;padding-top:5px">${tot?rs(tot):'—'}</div><div class="l">Estimated value</div></div></div>
   <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" style="width:auto" ${filt.projAll?'checked':''} onchange="A.reqProjAll(this.checked)">Also show requisitions whose PO is already issued</label>
   ${boxes||'<p class="empty">No open requisitions for this project.</p>'}`;
 }
+/* Vendor sheet for one category across all open requisitions of a project: same item (name + unit + brand) on one line. */
+function projMerge(sc,cat){const reqs=visibleReqs().filter(r=>r.site===sc&&isOpen(r)&&!['approved','issue'].includes(r.stage)&&r.items.some(i=>(i.cat||'Others')===cat)).sort((a,b)=>a.deadline-b.deadline);
+  const m=new Map();reqs.forEach(r=>r.items.filter(i=>(i.cat||'Others')===cat).forEach(it=>{const k=[it.name.trim().toLowerCase(),it.unit,(it.brand||'').toLowerCase()].join('|');
+    const x=m.get(k)||{...it,id:'pm_'+m.size,qty:0,from:[],spec:''};x.qty+=+it.qty;x.from.push({no:r.no,qty:+it.qty,area:it.areaType==='specific'?it.areaName:''});if(it.spec&&!x.spec.includes(it.spec))x.spec=(x.spec?x.spec+'\n':'')+it.spec;m.set(k,x)}));
+  return {reqs,items:[...m.values()]}}
 function reqListHtml(){
   const q=filt.q.toLowerCase();
   const list=visibleReqs().filter(r=>(filt.stage==='_open'?isOpen(r):filt.stage?r.stage===filt.stage:r.stage!=='rejected')&&(!filt.site||r.site===filt.site)&&(!q||r.no.toLowerCase().includes(q)||r.items.some(i=>(i.name+' '+i.orig).toLowerCase().includes(q))))
@@ -877,6 +886,13 @@ A.setCat=(rid,iid,c)=>{const r=R(rid),it=r.items.find(i=>i.id===iid);if(!it||it.
   const ty=site(r.site).type,m=S.items.find(x=>x.type===ty&&x.name.toLowerCase()===it.name.toLowerCase());if(m)m.cat=c;S.catHistory[ty+'|'+it.name.toLowerCase()]=c;
   log(`Category of ${it.name} changed from ${old} to ${c}`,r.no);render();toast('Category changed')};
 A.close=()=>{const m=document.getElementById('modal');m.hidden=true;m.innerHTML=''};
+A.projSheet=(sc,cat)=>{const {reqs,items}=projMerge(sc,cat);if(!items.length)return toast('Nothing left to quote in this category');
+  const short=reqs.map((r,i)=>i?r.no.split('/').pop():r.no).join(', ');
+  tmp.pr={id:'proj_'+sc,no:short,site:sc,company:reqs[0].company,deadline:Math.min(...reqs.map(r=>r.deadline)),items,quotes:{},award:{},combinedOf:reqs.map(r=>r.id)};
+  A.sheet(tmp.pr.id,0);
+  const box=document.querySelector('#modal .mcard h2');if(box)box.insertAdjacentHTML('afterend',`<div class="note info small">Combined from ${reqs.length} requisition${reqs.length>1?'s':''} of ${esc(site(sc).name)}. Needed by is the earliest deadline. ${items.some(x=>x.from.length>1)?'Items asked in more than one requisition are on one line:':''}
+    ${items.filter(x=>x.from.length>1).map(x=>`<div><b>${esc(x.name)}</b> ${nf(x.qty)} ${esc(x.unit)} = ${x.from.map(f=>`${nf(f.qty)} (${f.no.split('/').pop()}${f.area?', '+esc(f.area):''})`).join(' + ')}</div>`).join('')}</div>`)};
+A.projEdit=id=>{tmp.edit={rid:id,ask:false,combo:true,items:R(id).items.map(it=>({...it}))};render();document.getElementById('projed')?.scrollIntoView({block:'start'})};
 A.reqMode=m=>{filt.mode=m;render()};A.reqProj=c=>{filt.proj=c;render()};A.reqProjAll=v=>{filt.projAll=v;render()};
 A.listOnly=()=>{document.getElementById('reqlist').innerHTML=reqListHtml()};
 A.lang=l=>{S.lang=l;Live.setLang(l);render()};
@@ -960,7 +976,7 @@ function directForm(r){const s=site(r.site),d=r.direct;
   <div class="tw"><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate (optional)</th><th class="num">GST %</th></tr></thead><tbody>${r.items.map(it=>`<tr><td>${esc(it.name)}</td><td class="num">${nf(it.qty)} ${esc(it.unit)}</td><td class="num"><input id="dv_r_${it.id}" type="number" inputmode="decimal" min="0" step="any" style="width:110px"></td><td class="num"><input id="dv_g_${it.id}" type="number" inputmode="decimal" min="0" step="any" value="18" style="width:70px"></td></tr>`).join('')}</tbody></table></div>
   <p class="small muted">No vendor in the list? Add it under Vendors first.</p>
   <div class="actions"><button class="btn primary" onclick="A.doDirectPO('${r.id}')">Save direct order</button></div>`}
-function editTable(r){const e=tmp.edit,sc=r.site,fin=e.ask?qtyOnly(r):r.stage==='final',store=me().role==='store';
+function editTable(r){const e=tmp.edit,sc=r.site,fin=qtyOnly(r),store=me().role==='store';
   const unitOpts=sel=>[...S.units,...S.unitsPending].map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
   return `<div class="box editbox"><div class="boxh"><h3>${e.ask?'Ask for item changes':'Editing items'}</h3><span class="small muted">${fin?(e.ask?'Quotes are already in, so you can only ask to change quantities':'Quotes are final, so only quantities can change here'):e.ask?`${esc(ownerName(r))} will accept or decline your changes`:store?'Approvers will see every change':'The storekeeper will see every change'}</span></div>
   <div class="tw"><table><thead><tr><th>Item</th><th class="num">Qty</th><th>Unit</th><th></th></tr></thead><tbody>
@@ -1015,7 +1031,7 @@ A.edSave=()=>{const r=R(tmp.edit.rid),e=tmp.edit,u=me(),by=uname(S.me);
     const c={id:uid(),reqId:r.id,status:'pending',at:now(),by:S.me,stage:r.stage,items:d.items,msgs:d.msgs,why};(S.chg=S.chg||[]).push(c);
     log(`Asked for item changes: ${d.msgs.join('; ')}`,r.no);send(targets(ownerOf(r),r.site),`${r.no}: storekeeper asks to change items: ${d.msgs.join('; ')}. Reason: ${why}`,'Change request');
     tmp.edit=null;render();return toast('Change request sent to '+ownerName(r))}
-  const d=edDiff(r,e.items,r.stage==='final',by);if(!d)return;if(!d.msgs.length){tmp.edit=null;render();return}
+  const d=edDiff(r,e.items,qtyOnly(r),by);if(!d)return;if(!d.msgs.length){tmp.edit=null;render();return}
   edApply(r,d,S.me,u.role==='store'?null:targets('store',r.site));
   tmp.edit=null;render();toast(d.msgs.length+' change'+(d.msgs.length>1?'s':'')+' saved')};
 A.direct=id=>modal(`<h2>Ordered directly</h2><p class="small muted">Use this when you have placed the order yourself. No quotes or PO process: the procurement manager adds the vendor it was ordered from, and the storekeeper tracks delivery as usual. Ask the procurement manager about delivery, not the vendor.</p><label>Note for the procurement manager (optional)<textarea id="dnote" placeholder="e.g. Ordered from Shree Traders on phone, ₹520 per bag"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doDirect('${id}')">Mark as ordered directly</button></div>`);

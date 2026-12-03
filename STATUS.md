@@ -15,6 +15,14 @@ What works on the live website (kailashrequisition.vercel.app, Supabase Mumbai):
 - One-screen dashboard for Raunak, Ajay and Ravi: overdue, urgent, waiting, waiting on others.
 - Billing companies set for MAT (AKA Ventures), JAI (Ajay Agarwal, Saroj Devi Mittal), KAL (Kaveri Agro LLP).
 
+Update, 3 Dec 2026 (no database change; restore point before it: commit bcbb98d):
+- Requisitions page, "Combined by project" for Raunak, Ajay, Ravi and the procurement manager:
+  one box per category with every open requisition of the chosen project (items are not merged on screen).
+- One vendor sheet per category for all requisitions of the project waiting for quotes; the same item is put on one line.
+- One quote for that combined sheet; the rate is saved in each requisition for its own quantity.
+- Edit items for Raunak and the procurement manager at any open stage (names, categories, quantities, units, add, remove);
+  only quantities once quotes are final. Category changes are blocked once rates are quoted under the old category.
+
 Not on yet: WhatsApp messages (AiSensy) and WhatsApp OTP login, PO PDF download, Tally sync,
 Talma billing company, storekeeper logins for Jaigaon and Talma.
 

@@ -23,6 +23,12 @@ Update, 3 Dec 2026 (no database change; restore point before it: commit bcbb98d)
 - Edit items for Raunak and the procurement manager at any open stage (names, categories, quantities, units, add, remove);
   only quantities once quotes are final. Category changes are blocked once rates are quoted under the old category.
 
+Update, 3 Dec 2026 evening (no database change; restore point before it: commit a23bb46):
+- A quoted category can go to Raunak on its own. The PM's button becomes "Send Civil ... to Raunak" when other categories have no quote yet.
+  Raunak confirms vendors for that category ("Confirm vendors for ..."), and the PM issues its PO ("Issue PO for ..."), while the requisition stays
+  with the PM for the other categories. When the last categories are quoted, the normal flow (Raunak confirms, PM issues POs) closes it.
+- Items that already have a PO cannot be edited; quantity changes go through the PO.
+
 Not on yet: WhatsApp messages (AiSensy) and WhatsApp OTP login, PO PDF download, Tally sync,
 Talma billing company, storekeeper logins for Jaigaon and Talma.
 

@@ -85,13 +85,14 @@ async function raise(p, deadline, items) {
   // ---------- PM sends the quoted category to Raunak from the combined view ----------
   await pm.evaluate(() => { A.go('reqs'); A.reqMode('proj'); A.reqProj('JAI'); });
   ok(/Send to Raunak \(2\)/.test(await appText(pm)), 'Civil box offers Send to Raunak for 2 requisitions');
+  const rkb = await login('9000000008');
+  await rkb.evaluate(() => { A.go('reqs'); A.reqMode('proj'); A.reqProj('JAI'); });
+  ok(/Send to Raunak \(2\)/.test(await appText(rkb)), 'Raunak also gets Send to Raunak');
   await pm.evaluate(() => A.projSend('JAI', 'Civil and structural')); await settle(pm);
   const sx = await q('select number, stage, extra from requisitions where id in ($1,$2) order by number', [r1, r2]);
   ok(sx[0].stage === 'quotes' && sx[0].extra.catState['Civil and structural'] === 'final', '001 (also has Electrical): Civil sent to Raunak, Electrical stays');
   ok(sx[1].stage === 'final', '002 (Civil only): goes to Raunak as usual');
   const rk0 = await login('9000000008');
-  await rk0.evaluate(() => { A.go('reqs'); A.reqMode('proj'); A.reqProj('JAI'); });
-  ok(!/Send to Raunak/.test(await appText(rk0)), 'Raunak does not get the Send to Raunak button');
   ok(await rk0.evaluate(([a, b]) => { const p = pendingFor(me()).map(x => x.r?.id); return p.includes(a) && p.includes(b); }, [r1, r2]), 'both on Raunak\'s dashboard');
 
   // ---------- PM edits items: name, category, quantity ----------

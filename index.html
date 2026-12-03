@@ -628,7 +628,7 @@ function projView(){
     tot+=est;
     const r0=reqs.filter(r=>r.items.some(i=>(i.cat||'Others')===c)).length;
     return `<section class="pcat"><h3><span>${esc(c)}</span><span class="small muted">${r0} requisition${r0>1?'s':''} · ${n} item${n>1?'s':''}</span></h3>${rows}
-      ${me().role==='pm'||Live.isBoss()?`<div class="pfoot" style="align-items:center"><span>One vendor sheet for all ${r0>1?r0+' requisitions':'of it'}. The same item is put on one line.</span><button class="btn sm" onclick="A.projSheet('${sc}',${esc(JSON.stringify(c))})">Vendor sheet</button></div>`:''}
+      ${(me().role==='pm'||Live.isBoss())&&(()=>{const nq=reqs.filter(r=>r.stage==='quotes'&&r.items.some(i=>(i.cat||'Others')===c)).length;return nq?`<div class="pfoot" style="align-items:center"><span>One vendor sheet for the ${nq>1?nq+' requisitions':'requisition'} waiting for quotes. The same item is put on one line.</span><button class="btn sm" onclick="A.projSheet('${sc}',${esc(JSON.stringify(c))})">Vendor sheet</button></div>`:''})()||''}
       <div class="pfoot"><span>Estimated at last order rates${miss?` (${miss} item${miss>1?'s':''} with no past order)`:''}</span><b class="num" style="color:var(--ink)">${est?rs(est):'—'}</b></div></section>`}).join('');
   const er=tmp.edit?.combo&&R(tmp.edit.rid);
   const edBox=er&&er.site===sc?`<div id="projed"><p class="small muted" style="margin-bottom:6px">Editing <b class="mono">${er.no}</b> (all its categories). The storekeeper and the next approver see every change.</p>${editTable(er)}</div>`:'';
@@ -638,7 +638,7 @@ function projView(){
   ${boxes||'<p class="empty">No open requisitions for this project.</p>'}`;
 }
 /* Vendor sheet for one category across all open requisitions of a project: same item (name + unit + brand) on one line. */
-function projMerge(sc,cat){const reqs=visibleReqs().filter(r=>r.site===sc&&isOpen(r)&&!['approved','issue'].includes(r.stage)&&r.items.some(i=>(i.cat||'Others')===cat)).sort((a,b)=>a.deadline-b.deadline);
+function projMerge(sc,cat){const reqs=visibleReqs().filter(r=>r.site===sc&&r.stage==='quotes'&&r.items.some(i=>(i.cat||'Others')===cat)).sort((a,b)=>a.deadline-b.deadline);
   const m=new Map();reqs.forEach(r=>r.items.filter(i=>(i.cat||'Others')===cat).forEach(it=>{const k=[it.name.trim().toLowerCase(),it.unit,(it.brand||'').toLowerCase()].join('|');
     const x=m.get(k)||{...it,id:'pm_'+m.size,qty:0,from:[],spec:''};x.qty+=+it.qty;x.from.push({no:r.no,qty:+it.qty,area:it.areaType==='specific'?it.areaName:''});if(it.spec&&!x.spec.includes(it.spec))x.spec=(x.spec?x.spec+'\n':'')+it.spec;m.set(k,x)}));
   return {reqs,items:[...m.values()]}}

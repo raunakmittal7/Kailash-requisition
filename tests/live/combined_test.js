@@ -90,6 +90,8 @@ async function raise(p, deadline, items) {
   ok(sx[0].stage === 'quotes' && sx[0].extra.catState['Civil and structural'] === 'final', '001 (also has Electrical): Civil sent to Raunak, Electrical stays');
   ok(sx[1].stage === 'final', '002 (Civil only): goes to Raunak as usual');
   const rk0 = await login('9000000008');
+  await rk0.evaluate(() => { A.go('reqs'); A.reqMode('proj'); A.reqProj('JAI'); });
+  ok(!/Send to Raunak/.test(await appText(rk0)), 'Raunak does not get the Send to Raunak button');
   ok(await rk0.evaluate(([a, b]) => { const p = pendingFor(me()).map(x => x.r?.id); return p.includes(a) && p.includes(b); }, [r1, r2]), 'both on Raunak\'s dashboard');
 
   // ---------- PM edits items: name, category, quantity ----------

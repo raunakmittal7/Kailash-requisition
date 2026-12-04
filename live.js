@@ -199,7 +199,7 @@
       }));
       const receipts = Object.values(groups).sort((a, b) => a.at - b.at);
       const coName = cos.find(c => c.id === p.company)?.name;
-      S2.pos.push({ closeReq: null, closeNote: '', cat: '', ...x, id: p.id, no: p.number, reqId: p.req, reqNo: r?.no || '', site: r?.site || x.site || '', vendorId: p.vendor, company: coName || x.company || '', status: p.status, createdAt: ts(p.created_at), lines, receipts });
+      S2.pos.push({ closeReq: null, closeNote: '', cat: '', ...x, id: p.id, no: p.number, reqId: p.req, reqNo: (x.reqIds || []).length > 1 ? x.reqIds.map((id, i) => { const n = reqById[id]?.no || ''; return i ? n.split('/').pop() : n; }).join(', ') : (r?.no || ''), site: r?.site || x.site || '', vendorId: p.vendor, company: coName || x.company || '', status: p.status, createdAt: ts(p.created_at), lines, receipts });
     });
     S2.pos.forEach(p => p.receipts.forEach(rc => S2.tally.unshift({ id: rc.gid, at: rc.at, po: p.no, vendor: S2.vendors.find(v => v.id === p.vendorId)?.name || '', text: 'Receipt ' + rc.lines.map((q, i) => q ? `${q} ${p.lines[i].unit} ${p.lines[i].name}` : '').filter(Boolean).join(', '), status: rc.synced ? 'Posted to Tally' : 'Waiting for Tally connector' })));
     S2.tally.sort((a, b) => b.at - a.at);

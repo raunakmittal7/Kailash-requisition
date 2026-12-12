@@ -1,5 +1,5 @@
--- 004: combined approval and combined PO per category per project (PREVIEW, not run yet).
--- Safe to run twice. Run only when Raunak says to roll this out.
+-- 004: combined approval and combined PO per category per project (weekly update, 12 Dec 2026).
+-- Safe to run twice.
 --
 -- 1. A combined PO covers items of several requisitions of the SAME project.
 --    Before: every PO line had to belong to the PO's own requisition.

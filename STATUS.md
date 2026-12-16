@@ -36,6 +36,7 @@ Weekly update, 12 Dec 2026 (database: run weekly-update-2026-12-12.sql = migrati
   or ask Raunak to approve an order without a quote. Vendor quotes may cover only some items.
 - Very urgent single item: PM ticks it in the combined view and sends just that item to Raunak; its PO is issued on its own.
 - PM can still add quotes after Raunak lets the PM decide. POs close by themselves when everything is received.
+- A PO issued without rates (ordered directly) stays open after delivery until the procurement manager adds the rates; then the PO and the requisition close.
 - Date filter and sort on Requisitions, Purchase orders, Site purchases, Activity log, WhatsApp outbox and Reports.
 
 Not on yet: WhatsApp messages (AiSensy) and WhatsApp OTP login, PO PDF download, Tally sync,

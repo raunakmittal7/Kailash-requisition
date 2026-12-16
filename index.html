@@ -325,7 +325,8 @@ const STAGE={
   issue:{label:'PO to be issued',short:'PO issue',owner:'pm'},
   approved:{label:'PO issued',short:'PO issued'},
   clarify:{label:'Sent back for clarification',short:'Sent back'},
-  rejected:{label:'Rejected',short:'Rejected'}
+  rejected:{label:'Rejected',short:'Rejected'},
+  closed:{label:'Closed',short:'Closed'}
 };
 
 /* Hindi -> English (demo word list; the full version uses a translation service) */
@@ -404,7 +405,7 @@ function ownerName(r){const o=ownerOf(r);if(!o)return '';if(o==='store')return '
 function canAct(r){const u=me(),o=ownerOf(r);if(!o||!u)return false;if(o==='store')return u.role==='store'&&u.site===r.site;if(o==='pm')return u.role==='pm';return actingFor(u.id).includes(o)}
 function visibleReqs(){const u=me();return S.reqs.filter(r=>u.role!=='store'||r.site===u.site)}
 function visiblePOs(){const u=me();return S.pos.filter(p=>u.role!=='store'||p.site===u.site)}
-const isOpen=r=>!['approved','rejected'].includes(r.stage);
+const isOpen=r=>!['approved','rejected','closed'].includes(r.stage);
 /* nothing left to order: a requisition at vendor quotes that has every item on a PO is finished */
 function finishIfDone(r){if(r.stage==='quotes'&&!pendItems(r).length&&!urgItems(r).length){r.stage='approved';r.stageSince=now();r.catState={};r.urg={};return true}return false}
 const canRejectAny=r=>isOpen(r)&&me()?.role==='trio'&&['raunak','ajay'].some(x=>actingFor(me().id).includes(x));
@@ -421,6 +422,7 @@ function makePO(r,vendorId,entries,company,at){
   const p={id:uid(),no:nextNo('po',r.site),reqId:r.id,reqNo:r.no,site:r.site,cat:[...new Set(entries.map(e=>e.it.cat))].join(', '),vendorId,company,status:'open',createdAt:at??now(),receipts:[],closeReq:null,closeNote:'',
     awardBy:r.smallOrder?'pm10k':r.pmDecides?'pm':(r.awardBy||'raunak'),issuedBy:'pm',
     lines:entries.map(({it,q})=>({itemId:it.id,name:it.name,brand:q.brand,qty:it.qty,unit:it.unit,subUnit:it.subUnit,rate:+q.rates[it.id]||0,gst:+q.gst||0,received:0,...(q.noQuote?{nq:q.noQuote}:{})}))};
+  p.rateMissing=p.lines.some(l=>!(+l.rate>0));
   p.lines.forEach(l=>{const r2=S.reqs.find(x=>x.items.some(i=>i.id===l.itemId));if(r2&&r2.urg&&r2.urg[l.itemId]){const u={...r2.urg};delete u[l.itemId];r2.urg=u}});
   S.pos.push(p);return p}
 const poValue=p=>p.lines.reduce((s,l)=>s+l.qty*l.rate*(1+l.gst/100),0);
@@ -448,7 +450,7 @@ function runReminders(){
 function toast(m){const e=document.getElementById('toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
 function modal(html){const m=document.getElementById('modal');m.innerHTML=`<div class="ov" onclick="if(event.target===this)A.close()"><div class="mcard" role="dialog" aria-modal="true">${html}</div></div>`;m.hidden=false;const f=m.querySelector('input:not([type=radio]),textarea,select');if(f)f.focus()}
 function dueChip(ts,done){if(done)return '';const d=ts-now();if(d<0)return `<span class="chip late">Overdue ${dur(-d)}</span>`;if(d<1.5*D)return `<span class="chip soon">Due in ${dur(d)}</span>`;return `<span class="chip">Due ${fmtD(ts)}</span>`}
-function stagePill(r){if(r.smallOrder&&r.stage==='approved')return '<span class="chip ok">PO issued · small order</span>';const c={approved:'ok',rejected:'bad',clarify:'soon'}[r.stage]||'info';return `<span class="chip ${c}">${STAGE[r.stage].label}</span>`}
+function stagePill(r){if(r.smallOrder&&r.stage==='approved')return '<span class="chip ok">PO issued · small order</span>';const c={approved:'ok',closed:'ok',rejected:'bad',clarify:'soon'}[r.stage]||'info';if(r.stage==='approved'&&posOf(r).some(ratesDue))return '<span class="chip soon">PO issued · rates to be added</span>';return `<span class="chip ${c}">${STAGE[r.stage].label}</span>`}
 const val=id=>document.getElementById(id)?.value??'';
 function sortUrgent(a,b){return a.deadline-b.deadline}
 
@@ -543,6 +545,7 @@ function pendingFor(u){
   (S.chg||[]).filter(c=>c.status==='pending'&&u.role!=='store').forEach(c=>{const r=R(c.reqId);if(r&&isOpen(r)&&canAct(r))out.push({k:'chg',c,r,due:now()})});
   S.qty.filter(q=>(q.status==='pm'&&u.role==='pm')||(q.status==='trio'&&actingFor(u.id).includes(q.trio))).forEach(q=>out.push({k:'qty',q,due:now()}));
   (S.sp||[]).filter(canActSP).forEach(x=>out.push({k:'sp',x,due:x.at}));
+  if(u.role==='pm')S.pos.filter(ratesDue).forEach(p=>out.push({k:'rates',p,due:now()}));
   if(u.role==='store')S.pos.filter(p=>p.site===u.site&&p.closeReq?.status==='pending').forEach(p=>out.push({k:'close',p,due:now()}));
   return out.sort((a,b)=>a.due-b.due);
 }
@@ -562,6 +565,7 @@ function homeView(){
     if(x.k==='req')return reqRow(x.r);
     if(x.k==='chg'){const c=x.c;return `<div class="row static"><div class="main"><div>Item change request on <button class="linkbtn mono" onclick="A.go('req','${x.r.id}')">${x.r.no}</button></div><div class="small muted">${esc(c.msgs.join('; '))}. ${esc(c.why)}</div></div><div class="side"><button class="btn sm primary" onclick="A.chgOk('${c.id}')">Accept</button><button class="btn sm" onclick="A.chgNo('${c.id}')">Decline</button></div></div>`}
     if(x.k==='sp')return spRow(x.x);
+    if(x.k==='rates')return `<div class="row static"><div class="main"><div>Add rates to close <button class="linkbtn mono" onclick="A.go('po','${x.p.id}')">${x.p.no}</button></div><div class="small muted">${esc(V(x.p.vendorId)?.name)} · issued without rates, material received</div></div><div class="side"><button class="btn sm primary" onclick="A.go('po','${x.p.id}')">Add rates</button></div></div>`;
     if(x.k==='qty'){const q=x.q,p=P(q.poId);return `<div class="row static"><div class="main"><div>Quantity change on <span class="mono">${p.no}</span></div><div class="small muted">${esc(p.lines[q.line].name)}: ${nf(q.from)} to ${nf(q.to)} ${esc(p.lines[q.line].unit)} (${q.pct>0?'+':''}${q.pct}%). ${esc(q.reason)}</div></div><div class="side">${q.status==='trio'?'<span class="chip soon">Over 10%</span>':''}<button class="btn sm primary" onclick="A.qcOk('${q.id}')">Approve</button><button class="btn sm" onclick="A.qcNo('${q.id}')">Decline</button></div></div>`}
     const p=x.p;return `<div class="row static"><div class="main"><div>${esc(uname(p.closeReq.by))} wants to close <span class="mono">${p.no}</span></div><div class="small muted">${esc(p.closeReq.reason)}</div></div><div class="side"><button class="btn sm primary" onclick="A.closeOk('${p.id}')">Okay, close it</button><button class="btn sm" onclick="A.closeNo('${p.id}')">Keep open</button></div></div>`;
   }),rows=rowArr.join('');
@@ -786,7 +790,7 @@ function reqListHtml(){
 function tracker(r){
   if(r.stage==='rejected')return '';
   const f=[...flowFor(r.site),'approved'];const cur=r.stage==='clarify'?f.indexOf(r.returnTo):f.indexOf(r.stage);
-  return `<ol class="track">${f.map((s,i)=>`<li class="${r.stage==='approved'||i<cur?'done':i===cur?'cur':''}">${STAGE[s].short}${i===cur&&r.stage==='clarify'?' (sent back)':''}</li>`).join('')}</ol>`;
+  return `<ol class="track">${f.map((s,i)=>`<li class="${['approved','closed'].includes(r.stage)||i<cur?'done':i===cur?'cur':''}">${STAGE[s].short}${i===cur&&r.stage==='clarify'?' (sent back)':''}</li>`).join('')}</ol>`;
 }
 function itemsTable(r){
   const u=me(),edit=r.stage==='clarify'&&u.role==='store'&&u.site===r.site;
@@ -895,9 +899,16 @@ function reqView(r){
 
 /* ---------- purchase orders ---------- */
 /* 8 (12 Dec 2026): a PO closes by itself once every item is fully received; partly received POs stay open. */
-function autoClose(p){if(p.status==='open'&&p.lines.length&&p.lines.every(l=>l.received>=l.qty-1e-9)){p.status='closed';p.autoClosed=true;p.closeNote='Closed automatically: all material received.';log('PO closed automatically: all material received',p.no);return true}return false}
+/* 16 Dec 2026: a PO issued without rates (e.g. ordered directly) does not close when the material arrives.
+   The procurement manager first adds the rates of the items still without one; then the PO and its requisition close. */
+const noRateLines=p=>p.lines.filter(l=>!(+l.rate>0));
+const fullyRec=p=>p.lines.length&&p.lines.every(l=>l.received>=l.qty-1e-9);
+const missingRates=p=>!!p.rateMissing||(me()?.role!=='store'&&noRateLines(p).length>0);
+const ratesDue=p=>p.status!=='cancelled'&&missingRates(p)&&(fullyRec(p)||p.status==='closed'||!!p.ratesDue);
+function autoClose(p){if(p.status==='open'&&fullyRec(p)&&missingRates(p)){if(!p.ratesDue){p.ratesDue=true;log('All material received. Waiting for the procurement manager to add rates before closing',p.no);send(targets('pm'),`${p.no}: all material received. Please add the rates for the items without a rate, so the PO and requisition can close.`,'Rates needed')}return false}
+  if(p.status==='open'&&fullyRec(p)){p.status='closed';p.autoClosed=true;p.closeNote='Closed automatically: all material received.';log('PO closed automatically: all material received',p.no);return true}return false}
 const poActive=p=>p.status==='open';
-function poStatus(p){if(p.status==='done'||p.autoClosed)return '<span class="chip ok">Fully received · closed</span>';if(p.status==='closed')return '<span class="chip">Closed</span>';const rec=p.lines.some(l=>l.received>0);return `<span class="chip ${rec?'soon':'info'}">${rec?'Partly received':'Open'}</span>`}
+function poStatus(p){if(ratesDue(p))return '<span class="chip soon">Received · rates to be added</span>';if(p.status==='done'||p.autoClosed)return '<span class="chip ok">Fully received · closed</span>';if(p.status==='closed')return '<span class="chip">Closed</span>';const rec=p.lines.some(l=>l.received>0);return `<span class="chip ${rec?'soon':'info'}">${rec?'Partly received':'Open'}</span>`}
 function poRow(p){return `<button class="row" onclick="A.go('po','${p.id}')"><div class="main"><div><span class="mono">${p.no}</span> <span class="muted">· ${esc(site(p.site)?.name)}</span></div><div class="small muted">${esc(V(p.vendorId)?.name)} · ${esc(p.cat)}</div></div><div class="side">${me()?.role==='store'?'':`<span class="small num">${rs(poValue(p))}</span>`}${poStatus(p)}</div></button>`}
 function poList(){const f=lf.pos,q=f.q.trim().toLowerCase(),store=me().role==='store';
   return visiblePOs().filter(p=>(f.st==='all'||(f.st==='active'?poActive(p):!poActive(p)))&&(!f.site||p.site===f.site)&&inDates('pos',p.createdAt)&&(!q||(p.no+' '+p.reqNo+' '+(V(p.vendorId)?.name||'')+' '+p.lines.map(l=>l.name).join(' ')).toLowerCase().includes(q)))
@@ -929,6 +940,7 @@ function poView(p){
   ${p.direct?`<p class="note info"><b>Ordered directly by ${esc(uname(p.direct.by))}</b>, no PO was sent to the vendor. For delivery questions, contact the procurement manager.</p>`:''}
   ${p.closeReq?.status==='pending'?`<p class="note">${esc(uname(p.closeReq.by))} asked to close this PO: "${esc(p.closeReq.reason)}". Waiting for the storekeeper to okay it.</p>`:''}
   ${p.status==='closed'?`<p class="note info">Closed. ${esc(p.closeNote)}</p>`:''}
+  ${ratesBox(p)}
   ${act?`<div class="actions">${act}</div>`:''}
   <div class="podoc">
     <div class="lh"><div><div class="name">${esc(p.company||'')}</div><div class="small muted">${esc(coInfo(p.company).address||'Siliguri, West Bengal')}</div></div><div style="text-align:right"><div style="font-weight:600;letter-spacing:.08em">${p.direct?'DIRECT ORDER':'PURCHASE ORDER'}</div><div class="mono">${p.no}</div><div class="small muted">${fmtD(p.createdAt)}</div></div></div>
@@ -949,6 +961,12 @@ function poView(p){
   <section class="sec"><h2>Receipts</h2><div class="list">${p.receipts.map(rc=>`<div class="row static"><div class="main">${rc.lines.map((x,i)=>x?`${nf(x)} ${esc(p.lines[i].unit)} ${esc(p.lines[i].name)}`:'').filter(Boolean).join(', ')}<div class="small muted">${fmtDT(rc.at)} · ${esc(uname(rc.by))} · challan ${esc(rc.challan||'not given')}</div></div><span class="chip info">Tally: waiting for connector</span></div>`).join('')||'<p class="empty">Nothing received yet.</p>'}</div></section>`;
 }
 
+function ratesBox(p){if(!ratesDue(p))return '';const u=me();
+  if(!(u.role==='pm'||Live.isBuyer()))return `<p class="note">${u.role==='store'?'All material received. The procurement manager adds the rates, then this PO closes.':'The procurement manager must add the rates for items without a rate. The PO and its requisition close after that.'}</p>`;
+  const ls=p.lines.map((l,i)=>({l,i})).filter(x=>!(+x.l.rate>0));
+  return `<div class="box urgbox"><div class="boxh"><h3>Add rates to close this PO</h3><span class="small muted">This PO was issued without rates. ${fullyRec(p)?'All material is received.':''}</span></div>
+   <div class="tw"><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate, before GST</th><th class="num">GST %</th></tr></thead><tbody>${ls.map(({l,i})=>`<tr><td>${esc(l.name)}</td><td class="num">${nf(l.qty)} ${esc(l.unit)}</td><td class="num"><input id="pr_r_${i}" type="number" inputmode="decimal" min="0" step="any" style="width:110px"></td><td class="num"><input id="pr_g_${i}" type="number" inputmode="decimal" min="0" max="28" step="any" value="${l.gst||18}" style="width:70px"></td></tr>`).join('')}</tbody></table></div>
+   <p class="err" id="pr_err"></p><div class="actions"><button class="btn primary" onclick="A.poRates('${p.id}')">Save rates and close</button></div></div>`}
 /* ---------- stock ---------- */
 function stockSite(){const u=me();return u.role==='store'?u.site:(tmp.stockSite||'KAL')}
 function stockView(){
@@ -2037,6 +2055,13 @@ function applyQty(q){const p=P(q.poId),l=p.lines[q.line];l.qty=q.to;const r=R(p.
 A.qcOk=id=>{const q=S.qty.find(x=>x.id===id),p=P(q.poId);if(q.status==='pm'){if(Math.abs(q.pct)<=10){applyQty(q);toast('Approved')}else{q.status='trio';log(`Procurement manager agreed to quantity change; sent to ${uname(q.trio)} (over 10%)`,p.no);send(targets(q.trio),`${p.no}: quantity change of ${q.pct}% needs your approval.`,'Quantity change');toast('Over 10%, sent to '+uname(q.trio))}}else{applyQty(q);toast('Approved')}render()};
 A.qcNo=id=>{const q=S.qty.find(x=>x.id===id);q.status='declined';log('Declined quantity change',P(q.poId).no);render();toast('Declined')};
 A.closeSelf=id=>modal(`<h2>Close the rest as not required</h2><p class="small muted">Whatever is still pending on this PO will not be delivered.</p><label>Reason<textarea id="cl"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doCloseSelf('${id}')">Close PO</button></div>`);
+A.poRates=id=>{const p=P(id);if(!p||!(me().role==='pm'||Live.isBuyer()))return;const ls=p.lines.map((l,i)=>({l,i})).filter(x=>!(+x.l.rate>0)),e=document.getElementById('pr_err');
+  const vals=ls.map(({i})=>({r:+val('pr_r_'+i),g:+val('pr_g_'+i)}));if(vals.some(v=>!(v.r>0))){e.textContent='Enter a rate for every item.';return}if(vals.some(v=>!(v.g>=0&&v.g<=28))){e.textContent='GST must be between 0 and 28.';return}
+  ls.forEach(({l},k)=>{l.rate=vals[k].r;l.gst=vals[k].g});p.rateMissing=false;p.ratesDue=false;
+  log('Added rates: '+ls.map(({l})=>`${l.name} ${rsd(l.rate)} + GST ${l.gst}%`).join('; '),p.no);
+  if(p.status==='open'&&fullyRec(p))autoClose(p);
+  if(p.status!=='open')(p.reqIds||[p.reqId]).map(R).filter(Boolean).forEach(r=>{if(r.stage==='approved'&&posOf(r).every(x=>x.status!=='open'&&!missingRates(x))){r.stage='closed';r.stageSince=now();log('Requisition closed: all material received and every PO has rates',r.no)}});
+  render();toast(p.status==='open'?'Rates saved':'Rates saved. The PO is closed.')};
 A.doCloseSelf=id=>{const p=P(id),n=val('cl').trim()||'Not required';p.status='closed';p.closeNote=`Closed by ${uname(S.me)}: ${n}`;log('Closed PO: '+n,p.no);A.close();render();toast('PO closed')};
 A.closeAsk=id=>modal(`<h2>Request to close this PO</h2><p class="small muted">The storekeeper must okay it before it closes.</p><label>Reason<textarea id="cl"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doCloseAsk('${id}')">Send to storekeeper</button></div>`);
 A.doCloseAsk=id=>{const p=P(id),n=val('cl').trim();if(!n)return toast('Give a reason');p.closeReq={by:S.me,reason:n,status:'pending',at:now()};log('Asked storekeeper to okay closing: '+n,p.no);send(targets('store',p.site),`${uname(S.me)} wants to close ${p.no}: ${n}. Please okay or keep it open.`,'PO close');A.close();render();toast('Sent to storekeeper')};

@@ -140,6 +140,21 @@ async function raise(p, items) {
   ok(await sj.evaluate(id => !poList().some(p => p.id === id), nailId), 'closed PO not in the Active list');
   ok(await sj.evaluate(id => { lf.pos.st = 'done'; return poList().some(p => p.id === id); }, nailId), 'closed PO under Fully received or closed');
 
+  // 16 Dec: PO issued without rates (ordered directly): after delivery the PM adds rates, then PO and requisition close
+  const r3 = await raise(sj, [{ name: 'Binding wire', qty: 50, unit: 'kg', cat: 'Steel and reinforcement' }]);
+  await fresh(ajay); await ajay.evaluate(id => { A.direct(id); A.doDirect(id); }, r3); await settle(ajay);
+  await fresh(pm); await pm.evaluate(([id, vid]) => { A.go('req', id); document.getElementById('dv_v').value = vid; A.doDirectPO(id); }, [r3, v1]); await settle(pm);
+  const dpo = (await q("select p.id, p.extra from purchase_orders p join po_lines l on l.po=p.id join req_lines rl on rl.id=l.line where rl.req=$1", [r3]))[0];
+  ok(dpo && dpo.extra.rateMissing === true, 'direct PO without rates is marked');
+  await fresh(sj); await sj.evaluate(id => { A.receipt(id); A.doReceipt(id); }, dpo.id); await settle(sj);
+  ok((await q('select status, extra from purchase_orders where id=$1', [dpo.id]))[0].status === 'open', 'PO without rates stays open after full delivery');
+  await fresh(pm);
+  ok(await pm.evaluate(id => pendingFor(me()).some(x => x.k === 'rates' && x.p.id === id), dpo.id), 'PM is asked to add rates');
+  await pm.evaluate(id => A.go('po', id), dpo.id); await shot(pm, '9-add-rates-pm');
+  await pm.evaluate(id => { document.querySelector('[id^=pr_r_]').value = 72; A.poRates(id); }, dpo.id); await settle(pm);
+  ok((await q('select status from purchase_orders where id=$1', [dpo.id]))[0].status === 'closed' && (await q('select rate::float r from po_lines where po=$1', [dpo.id]))[0].r === 72, 'rates saved, PO closed');
+  ok((await stage(r3)).stage === 'closed', 'requisition closed after rates were added');
+
   // 6: date filter and sort
   await fresh(pm);
   if (SHOTS) { await pm.evaluate(() => { lf.pos.st = 'all'; A.go('pos'); }); await shot(pm, '5-po-list-filters'); await pm.evaluate(() => { lf.pos.st = 'active'; A.go('reqs'); }); await shot(pm, '6-requisitions-date-sort'); }

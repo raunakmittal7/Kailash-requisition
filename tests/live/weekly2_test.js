@@ -122,6 +122,21 @@ async function raise(p, items) {
   ok(pos.length === 5 && pos.find(x => x.name === 'PVC tape').rate === 25 && pos.find(x => x.name === 'PVC tape').nq === 'last' && pos.find(x => x.name === 'Copper wire 1.5 sq mm').rate === 1500, 'all 5 items on POs with the right rates: ' + JSON.stringify(pos));
   ok((await stage(r1)).stage === 'approved', 'r1 finished');
 
+  // 16 Dec: Raunak confirms the quoted items and sends the not-quoted ones back to the PM
+  const r4 = await raise(sj, [{ name: 'Drill bit 8 mm', qty: 5, unit: 'pcs', cat: 'Tools and consumables' }, { name: 'Hammer drill', qty: 1, unit: 'pcs', cat: 'Tools and consumables' }]);
+  await fresh(ajay); await ajay.evaluate(id => A.approve(id), r4); await settle(ajay);
+  await fresh(pm); await quote(pm, r4, 'Tools and consumables', v1, { 'Hammer drill': 4200 }); await pm.evaluate(id => A.toFinal(id), r4); await settle(pm);
+  await fresh(rk); await rk.evaluate(id => { A.go('req', id); A.confirmVendors(id); }, r4);
+  ok(/Confirm 1 quoted item/.test(await rk.evaluate(() => document.getElementById('modal').innerText)), 'Raunak is offered to confirm the quoted item');
+  await rk.evaluate(() => A.doSplit()); await settle(rk);
+  st = await stage(r4);
+  const r4i = await rk.evaluate(id => Object.fromEntries(R(id).items.map(i => [i.name, i.id])), r4);
+  ok(st.stage === 'quotes' && st.extra.urg?.[r4i['Hammer drill']] === 'issue', 'quoted item confirmed, requisition back with PM: ' + JSON.stringify(st.extra.urg));
+  await fresh(pm); await pm.evaluate(id => A.go('req', id), r4);
+  ok(/Vendors confirmed by Raunak/.test(await txt(pm)), 'PM sees the confirmed item to issue');
+  await pm.evaluate(id => A.urgIssue(id), r4); await settle(pm);
+  ok((await q("select count(*)::int n from po_lines where line=$1", [r4i['Hammer drill']]))[0].n === 1 && (await stage(r4)).stage === 'quotes', 'PO issued for the hammer drill; drill bit still with PM');
+
   // 9: Raunak lets the PM decide; the PM can still add quotes
   const r2 = await raise(sj, [{ name: 'PVC pipe 4 inch', qty: 20, unit: 'pcs', cat: 'Plumbing and sanitary' }]);
   await fresh(ajay); await ajay.evaluate(id => A.approve(id), r2); await settle(ajay);

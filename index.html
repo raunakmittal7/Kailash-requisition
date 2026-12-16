@@ -90,6 +90,25 @@ main{min-width:0;display:flex;flex-direction:column;gap:24px}
 .preq li{display:flex;justify-content:space-between;gap:12px;font-size:.9rem}
 .preq li .q{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
 .preq li small{color:var(--muted)}
+.pfoot.act{background:var(--brand-soft);color:var(--ink);align-items:center;flex-wrap:wrap}
+.pfoot.act.ok{background:#ecf8f0}
+.pa-from{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.pa-from div{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted);white-space:nowrap}
+.pa-from input{width:68px;padding:3px 6px;font-size:.85rem}
+.pa-cards{display:none;flex-direction:column;gap:10px}
+.pa-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.pa-card .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.pa-opt{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.9rem}
+.pa-opt.on{border-color:var(--ok);background:#ecf8f0}
+.pa-opt label{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:500}
+.pa-opt input{width:auto}
+.pa-opt .r{text-align:right;font-variant-numeric:tabular-nums}
+.pa-opt small{display:block;color:var(--muted);font-weight:400}
+@media (max-width:640px){.pa-cards{display:flex}.pa-wide{display:none}}
+.pa-sum{display:flex;flex-direction:column;gap:8px}
+.pa-po{border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:4px}
+.pa-po .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
+.pa-po ul{margin:0;padding-left:18px;font-size:.88rem;color:var(--muted)}
 .pfoot{display:flex;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
 .box{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .boxh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -269,6 +288,11 @@ td.aw{box-shadow:inset 0 0 0 2px var(--ok)}
 .ctrow{padding:3px 0}.ctrow small{display:block;color:var(--muted);font-size:.76rem}.amb{color:var(--amber);font-weight:600}
 .labelcard{border:1px dashed var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .labelcard svg{max-width:100%}
+.nqb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;justify-content:flex-start}
+.nqb .btn{white-space:normal;text-align:left}
+label.vu{display:inline-flex;flex-direction:row;gap:4px;align-items:center;font-size:.78rem;font-weight:600;color:var(--red);margin-left:6px;cursor:pointer}
+label.vu input{width:auto;margin:0}
+.urgbox{border-color:#f1b5ad;background:#fffaf9}
 @media (prefers-reduced-motion:no-preference){.btn,.row,.nav button{transition:background .12s}}
 </style>
 </head>
@@ -301,7 +325,8 @@ const STAGE={
   issue:{label:'PO to be issued',short:'PO issue',owner:'pm'},
   approved:{label:'PO issued',short:'PO issued'},
   clarify:{label:'Sent back for clarification',short:'Sent back'},
-  rejected:{label:'Rejected',short:'Rejected'}
+  rejected:{label:'Rejected',short:'Rejected'},
+  closed:{label:'Closed',short:'Closed'}
 };
 
 /* Hindi -> English (demo word list; the full version uses a translation service) */
@@ -311,7 +336,7 @@ function toEn(t){if(!/[ऀ-ॿ]/.test(t||''))return t;return t.replace(/[०-९
 const hasHi=t=>/[ऀ-ॿ]/.test(t||'');
 
 /* Labels the storekeeper sees in Hindi */
-const T={home:['Home','होम'],newreq:['New requisition','नई मांग'],reqs:['Requisitions','मांग सूची'],pos:['Purchase orders','खरीद आदेश'],stock:['Stock','स्टॉक'],vendors:['Vendors','विक्रेता'],contracts:['Rate contracts','रेट कॉन्ट्रैक्ट'],items:['Item list','सामान सूची'],reports:['Reports','रिपोर्ट'],audit:['Activity log','गतिविधि'],outbox:['WhatsApp outbox','WhatsApp'],settings:['Settings','सेटिंग'],
+const T={sp:['Site purchases','साइट खरीद'],spNew:['Record site purchase','साइट खरीद दर्ज करें'],shop:['Shop or vendor name','दुकान का नाम'],spWhy:['Why was it bought at the site?','साइट पर क्यों खरीदा?'],spAmt:['Amount incl. GST (₹)','रकम GST सहित (₹)'],spBill:['Bill photo','बिल की फोटो'],spSend:['Send for approval','मंज़ूरी के लिए भेजें'],home:['Home','होम'],newreq:['New requisition','नई मांग'],reqs:['Requisitions','मांग सूची'],pos:['Purchase orders','खरीद आदेश'],stock:['Stock','स्टॉक'],vendors:['Vendors','विक्रेता'],contracts:['Rate contracts','रेट कॉन्ट्रैक्ट'],items:['Item list','सामान सूची'],reports:['Reports','रिपोर्ट'],audit:['Activity log','गतिविधि'],outbox:['WhatsApp outbox','WhatsApp'],settings:['Settings','सेटिंग'],
 item:['Item name','सामान का नाम'],slipTitle:['Have a handwritten slip?','हाथ से लिखी पर्ची है?'],slipHint:['Take a photo of it. The items are filled in below for you to check. The photo is not saved.','उसकी फोटो लें। सामान नीचे अपने आप भर जाएगा, भेजने से पहले जांच लें। फोटो सेव नहीं होती।'],slipCam:['Take photo','फोटो लें'],slipUp:['Upload photo or PDF','फोटो या PDF चुनें'],pickItem:['Tap to choose from your list, or type a new item','सूची से चुनें या नया सामान लिखें'],qty:['Quantity','मात्रा'],unit:['Unit','इकाई'],subunit:['Sub-unit (optional)','उप-इकाई (वैकल्पिक)'],category:['Category','श्रेणी'],brand:['Suggested brand','सुझाया ब्रांड'],spec:['Specification (optional)','विवरण (वैकल्पिक)'],photo:['Photo (optional)','फोटो (वैकल्पिक)'],area:['Area of usage','उपयोग की जगह'],entire:['Entire project','पूरा प्रोजेक्ट'],specific:['Specific area','खास जगह'],areaName:['Area name','जगह का नाम'],areaDesc:['What it will be used for','किस काम के लिए'],deadline:['Needed by','कब तक चाहिए'],addItem:['Add another item','और सामान जोड़ें'],submit:['Send requisition','मांग भेजें'],urgent:['Mark urgent (WhatsApp nudge)','जल्दी करें (WhatsApp)'],remove:['Remove','हटाएं'],withWho:['Pending with','किसके पास'],mine:['Your site’s requisitions','आपकी साइट की मांगें'],waiting:['Waiting for you','आपके लिए बाकी'],expected:['Material expected','आने वाला सामान']};
 
 /* Claude reads slips, quotations and price lists through the website's own server (api/read.js) */
@@ -332,6 +357,11 @@ function save(){if(window.Live)Live.save()}
 let view={v:'home',id:null}, draft=null, tmp={}, filt={q:'',stage:'',site:'',mode:'list',proj:'',projAll:false};
 const REJECT_KEEP_DAYS=7; // rejected requisitions are deleted automatically after this many days (database job)
 let lg={mode:'pw',otp:null,mob:''};
+/* 6 (12 Dec 2026): date filter and sort on every list tab */
+let lf={reqs:{from:'',to:'',sort:'due'},pos:{from:'',to:'',sort:'new',st:'active',q:'',site:''},sp:{from:'',to:'',sort:'new',st:''},audit:{from:'',to:'',sort:'new'},outbox:{from:'',to:'',sort:'new'},rep:{from:'',to:''}};
+function inDates(k,ts){const f=lf[k],a=f.from?new Date(f.from+'T00:00').getTime():-Infinity,b=f.to?new Date(f.to+'T23:59:59').getTime():Infinity;return ts>=a&&ts<=b}
+function dateBar(k,sorts,on,lab){const f=lf[k];return `<label>${lab||'From'}<input type="date" value="${f.from}" onchange="lf.${k}.from=this.value;${on}"></label><label>To<input type="date" value="${f.to}" onchange="lf.${k}.to=this.value;${on}"></label>${sorts?`<label>Sort<select onchange="lf.${k}.sort=this.value;${on}">${sorts.map(([v,l])=>`<option value="${v}" ${f.sort===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}`}
+const byTime=(k,a,b)=>lf[k].sort==='old'?a-b:b-a;
 
 const U=id=>S.users.find(u=>u.id===id);
 const me=()=>U(S.me);
@@ -358,8 +388,16 @@ function actingFor(id){return [id,...Object.keys(S.deleg).filter(f=>delegateOf(f
 /* Categories can move on separately (3 Dec 2026): a quoted category goes to Raunak and on to its PO while the others wait for quotes.
    r.catState[cat] = 'final' (with Raunak) or 'issue' (vendors confirmed, PO to be issued). The requisition itself stays at 'quotes'. */
 const catSt=(r,c)=>(r.catState||{})[c]||'';
-function orderedIds(r){const o=new Set();S.pos.forEach(p=>{if(p.reqId===r.id)p.lines.forEach(l=>o.add(l.itemId))});return o}
-const pendItems=r=>{const o=orderedIds(r);return r.items.filter(i=>!o.has(i.id))};
+function orderedIds(r){const o=new Set(),mine=new Set(r.items.map(i=>i.id));S.pos.forEach(p=>p.lines.forEach(l=>{if(mine.has(l.itemId)||(p.reqId===r.id&&!p.reqIds))o.add(l.itemId)}));return o}
+const posOf=r=>S.pos.filter(p=>p.reqId===r.id||(p.reqIds||[]).includes(r.id));
+/* 10 (12 Dec 2026): a "very urgent" item goes to Raunak on its own, ahead of its category. r.urg[itemId] = 'final' (with Raunak) or 'issue' (vendor confirmed, PO to issue).
+   While it is on its way it is left out of the normal category flow (pendItems). */
+const urgSt=(r,id)=>(r.urg||{})[id]||'';
+const pendItems=r=>{const o=orderedIds(r);return r.items.filter(i=>!o.has(i.id)&&!urgSt(r,i.id))};
+const urgItems=(r,st)=>{const o=orderedIds(r);return r.items.filter(i=>!o.has(i.id)&&(st?urgSt(r,i.id)===st:!!urgSt(r,i.id)))};
+/* 4, 5, 7 (12 Dec 2026): items no vendor quoted. A quote with noQuote = 'last' (last order rate) or 'manual' (ordered without quote, rate given by hand). */
+const quotedAny=(r,it)=>(r.quotes[it.cat]||[]).some(q=>+q.rates[it.id]>0);
+const NQ_LABEL={last:'Last order rate',manual:'No quote'};
 const actsRaunak=()=>actingFor(S.me).includes('raunak')||me()?.dbRole==='admin';
 const catsWith=(r,st)=>Object.entries(r.catState||{}).filter(([c,v])=>v===st&&r.items.some(i=>i.cat===c)).map(([c])=>c);
 function targets(o,sc){if(o==='pm')return S.users.filter(u=>u.role==='pm'&&u.active!==false).map(u=>u.id);if(o==='store')return S.users.filter(u=>u.role==='store'&&u.site===sc&&u.active!==false).map(u=>u.id);const d=delegateOf(o);return d?[d]:[o]}
@@ -367,7 +405,9 @@ function ownerName(r){const o=ownerOf(r);if(!o)return '';if(o==='store')return '
 function canAct(r){const u=me(),o=ownerOf(r);if(!o||!u)return false;if(o==='store')return u.role==='store'&&u.site===r.site;if(o==='pm')return u.role==='pm';return actingFor(u.id).includes(o)}
 function visibleReqs(){const u=me();return S.reqs.filter(r=>u.role!=='store'||r.site===u.site)}
 function visiblePOs(){const u=me();return S.pos.filter(p=>u.role!=='store'||p.site===u.site)}
-const isOpen=r=>!['approved','rejected'].includes(r.stage);
+const isOpen=r=>!['approved','rejected','closed'].includes(r.stage);
+/* nothing left to order: a requisition at vendor quotes that has every item on a PO is finished */
+function finishIfDone(r){if(r.stage==='quotes'&&!pendItems(r).length&&!urgItems(r).length){r.stage='approved';r.stageSince=now();r.catState={};r.urg={};return true}return false}
 const canRejectAny=r=>isOpen(r)&&me()?.role==='trio'&&['raunak','ajay'].some(x=>actingFor(me().id).includes(x));
 
 /* category guess: history first, then keywords */
@@ -381,7 +421,9 @@ function guessCat(name,sc){const n=(name||'').trim().toLowerCase();if(!n)return 
 function makePO(r,vendorId,entries,company,at){
   const p={id:uid(),no:nextNo('po',r.site),reqId:r.id,reqNo:r.no,site:r.site,cat:[...new Set(entries.map(e=>e.it.cat))].join(', '),vendorId,company,status:'open',createdAt:at??now(),receipts:[],closeReq:null,closeNote:'',
     awardBy:r.smallOrder?'pm10k':r.pmDecides?'pm':(r.awardBy||'raunak'),issuedBy:'pm',
-    lines:entries.map(({it,q})=>({itemId:it.id,name:it.name,brand:q.brand,qty:it.qty,unit:it.unit,subUnit:it.subUnit,rate:+q.rates[it.id]||0,gst:+q.gst||0,received:0}))};
+    lines:entries.map(({it,q})=>({itemId:it.id,name:it.name,brand:q.brand,qty:it.qty,unit:it.unit,subUnit:it.subUnit,rate:+q.rates[it.id]||0,gst:+q.gst||0,received:0,...(q.noQuote?{nq:q.noQuote}:{})}))};
+  p.rateMissing=p.lines.some(l=>!(+l.rate>0));
+  p.lines.forEach(l=>{const r2=S.reqs.find(x=>x.items.some(i=>i.id===l.itemId));if(r2&&r2.urg&&r2.urg[l.itemId]){const u={...r2.urg};delete u[l.itemId];r2.urg=u}});
   S.pos.push(p);return p}
 const poValue=p=>p.lines.reduce((s,l)=>s+l.qty*l.rate*(1+l.gst/100),0);
 const quoteTotal=(its,qt)=>its.reduce((s,it)=>s+(+qt.rates[it.id]||0)*it.qty,0)*(1+(+qt.gst||0)/100);
@@ -408,7 +450,7 @@ function runReminders(){
 function toast(m){const e=document.getElementById('toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
 function modal(html){const m=document.getElementById('modal');m.innerHTML=`<div class="ov" onclick="if(event.target===this)A.close()"><div class="mcard" role="dialog" aria-modal="true">${html}</div></div>`;m.hidden=false;const f=m.querySelector('input:not([type=radio]),textarea,select');if(f)f.focus()}
 function dueChip(ts,done){if(done)return '';const d=ts-now();if(d<0)return `<span class="chip late">Overdue ${dur(-d)}</span>`;if(d<1.5*D)return `<span class="chip soon">Due in ${dur(d)}</span>`;return `<span class="chip">Due ${fmtD(ts)}</span>`}
-function stagePill(r){if(r.smallOrder&&r.stage==='approved')return '<span class="chip ok">PO issued · small order</span>';const c={approved:'ok',rejected:'bad',clarify:'soon'}[r.stage]||'info';return `<span class="chip ${c}">${STAGE[r.stage].label}</span>`}
+function stagePill(r){if(r.smallOrder&&r.stage==='approved')return '<span class="chip ok">PO issued · small order</span>';const c={approved:'ok',closed:'ok',rejected:'bad',clarify:'soon'}[r.stage]||'info';if(r.stage==='approved'&&posOf(r).some(ratesDue))return '<span class="chip soon">PO issued · rates to be added</span>';return `<span class="chip ${c}">${STAGE[r.stage].label}</span>`}
 const val=id=>document.getElementById(id)?.value??'';
 function sortUrgent(a,b){return a.deadline-b.deadline}
 
@@ -418,7 +460,7 @@ function render(){
   const app=document.getElementById('app');
   if(!S.me||!me()){app.innerHTML=loginView();save();return}
   const u=me();
-  const nav=navFor(u).map(([k])=>{const c=k==='home'?pendingFor(u).length:0;return `<button class="${view.v===k||(view.v==='req'&&k==='reqs')||(view.v==='po'&&k==='pos')||(view.v==='contract'&&k==='contracts')?'on':''}" onclick="A.go('${k}')"><span>${t(k)}</span>${c?`<span class="count">${c}</span>`:''}</button>`}).join('');
+  const nav=navFor(u).map(([k])=>{const c=k==='home'?pendingFor(u).length:0;return `<button class="${view.v===k||(view.v==='req'&&k==='reqs')||(view.v==='po'&&k==='pos')||(view.v==='contract'&&k==='contracts')||(['spn','spx'].includes(view.v)&&k==='sp')?'on':''}" onclick="A.go('${k}')"><span>${t(k)}</span>${c?`<span class="count">${c}</span>`:''}</button>`}).join('');
   app.innerHTML=`
   <header class="top">
     <div class="logo"><img src="logo.png" alt="Kailasha Group" class="logoimg"></div>
@@ -434,9 +476,9 @@ function render(){
 }
 function roleName(u){return u.role==='store'?'Storekeeper, '+(site(u.site)?.name||u.site):u.role==='pm'?'Procurement':u.dbRole==='admin'?'Admin':'Approver'}
 function navFor(u){
-  if(u.role==='store')return [['home'],['newreq'],['reqs'],['pos'],['stock']];
-  if(u.role==='pm')return [['home'],['reqs'],['pos'],['vendors'],['contracts'],['stock'],['reports'],['outbox']];
-  return [['home'],['reqs'],['pos'],['vendors'],['contracts'],['stock'],['reports'],...(canItems()?[['items']]:[]),['audit'],['outbox'],['settings']];
+  if(u.role==='store')return [['home'],['newreq'],['reqs'],['pos'],['sp'],['stock']];
+  if(u.role==='pm')return [['home'],['reqs'],['pos'],['sp'],['vendors'],['contracts'],['stock'],['reports'],['outbox']];
+  return [['home'],['reqs'],['pos'],['sp'],['vendors'],['contracts'],['stock'],['reports'],...(canItems()?[['items']]:[]),['audit'],['outbox'],['settings']];
 }
 /* 14: item list for Raunak and Ajay: see every item, edit it, or round-trip it through Excel. */
 const canItems=()=>me()?.role==='trio'&&['raunak','ajay'].includes(me().id);
@@ -463,6 +505,7 @@ function viewHtml(){
     case 'newreq':return newReqView();
     case 'reqs':return reqsView();
     case 'req':return reqView(R(view.id));
+    case 'pcat':return pcatView(view.id);
     case 'pos':return posView();
     case 'po':return poView(P(view.id));
     case 'stock':return stockView();
@@ -473,6 +516,9 @@ function viewHtml(){
     case 'audit':return auditView();
     case 'outbox':return outboxView();
     case 'settings':return settingsView();
+    case 'sp':return spView();
+    case 'spn':return spNewView();
+    case 'spx':return spDetail((S.sp||[]).find(x=>x.id===view.id));
     case 'items':return canItems()?itemsView():homeView();
     default:return homeView();
   }
@@ -495,9 +541,11 @@ function loginView(){
 /* ---------- home ---------- */
 function pendingFor(u){
   const out=[];
-  visibleReqs().filter(r=>isOpen(r)&&(canAct(r)||(r.stage==='quotes'&&catsWith(r,'final').length&&actsRaunak()&&u.role!=='store'))).sort(sortUrgent).forEach(r=>out.push({k:'req',r,due:r.deadline}));
+  visibleReqs().filter(r=>isOpen(r)&&(canAct(r)||(r.stage==='quotes'&&(catsWith(r,'final').length||urgItems(r,'final').length)&&actsRaunak()&&u.role!=='store'))).sort(sortUrgent).forEach(r=>out.push({k:'req',r,due:r.deadline}));
   (S.chg||[]).filter(c=>c.status==='pending'&&u.role!=='store').forEach(c=>{const r=R(c.reqId);if(r&&isOpen(r)&&canAct(r))out.push({k:'chg',c,r,due:now()})});
   S.qty.filter(q=>(q.status==='pm'&&u.role==='pm')||(q.status==='trio'&&actingFor(u.id).includes(q.trio))).forEach(q=>out.push({k:'qty',q,due:now()}));
+  (S.sp||[]).filter(canActSP).forEach(x=>out.push({k:'sp',x,due:x.at}));
+  if(u.role==='pm')S.pos.filter(ratesDue).forEach(p=>out.push({k:'rates',p,due:now()}));
   if(u.role==='store')S.pos.filter(p=>p.site===u.site&&p.closeReq?.status==='pending').forEach(p=>out.push({k:'close',p,due:now()}));
   return out.sort((a,b)=>a.due-b.due);
 }
@@ -509,13 +557,15 @@ function reqRow(r){
   return `<button class="row" onclick="A.go('req','${r.id}')">
     <div class="main"><div><span class="mono">${r.no}</span> <span class="muted">· ${esc(site(r.site).name)}</span></div>
     <div class="small muted">${r.items.length} item${r.items.length>1?'s':''} · ${esc(cats.slice(0,2).join(', '))}${cats.length>2?' +'+(cats.length-2):''}</div></div>
-    <div class="side">${isOpen(r)&&now()-nudgedAt(r)<3*D?'<span class="chip late">Marked urgent</span>':''}${me()?.role!=='store'&&['quotes','final','issue'].includes(r.stage)&&rateChanges(r).length?'<span class="chip soon">Rate changed</span>':''}${dueChip(r.deadline,!isOpen(r))}${stagePill(r)}${r.stage==='quotes'&&me()?.role!=='store'?catsWith(r,'final').map(c=>`<span class="chip info">${esc(c)} with Raunak</span>`).join('')+catsWith(r,'issue').map(c=>`<span class="chip soon">${esc(c)}: PO to issue</span>`).join(''):''}${isOpen(r)?`<span class="small muted">${t('withWho')} ${esc(ownerName(r))}, ${dur(now()-r.stageSince)}</span>`:''}</div></button>`;
+    <div class="side">${isOpen(r)&&now()-nudgedAt(r)<3*D?'<span class="chip late">Marked urgent</span>':''}${me()?.role!=='store'&&['quotes','final','issue'].includes(r.stage)&&rateChanges(r).length?'<span class="chip soon">Rate changed</span>':''}${me()?.role!=='store'&&urgItems(r).length?`<span class="chip late">Very urgent item ${urgItems(r,'final').length?'with Raunak':'PO to issue'}</span>`:''}${dueChip(r.deadline,!isOpen(r))}${stagePill(r)}${r.stage==='quotes'&&me()?.role!=='store'?catsWith(r,'final').map(c=>`<span class="chip info">${esc(c)} with Raunak</span>`).join('')+catsWith(r,'issue').map(c=>`<span class="chip soon">${esc(c)}: PO to issue</span>`).join(''):''}${isOpen(r)?`<span class="small muted">${t('withWho')} ${esc(ownerName(r))}, ${dur(now()-r.stageSince)}</span>`:''}</div></button>`;
 }
 function homeView(){
   const u=me(),pend=pendingFor(u);
   const rowArr=pend.map(x=>{
     if(x.k==='req')return reqRow(x.r);
     if(x.k==='chg'){const c=x.c;return `<div class="row static"><div class="main"><div>Item change request on <button class="linkbtn mono" onclick="A.go('req','${x.r.id}')">${x.r.no}</button></div><div class="small muted">${esc(c.msgs.join('; '))}. ${esc(c.why)}</div></div><div class="side"><button class="btn sm primary" onclick="A.chgOk('${c.id}')">Accept</button><button class="btn sm" onclick="A.chgNo('${c.id}')">Decline</button></div></div>`}
+    if(x.k==='sp')return spRow(x.x);
+    if(x.k==='rates')return `<div class="row static"><div class="main"><div>Add rates to close <button class="linkbtn mono" onclick="A.go('po','${x.p.id}')">${x.p.no}</button></div><div class="small muted">${esc(V(x.p.vendorId)?.name)} · issued without rates, material received</div></div><div class="side"><button class="btn sm primary" onclick="A.go('po','${x.p.id}')">Add rates</button></div></div>`;
     if(x.k==='qty'){const q=x.q,p=P(q.poId);return `<div class="row static"><div class="main"><div>Quantity change on <span class="mono">${p.no}</span></div><div class="small muted">${esc(p.lines[q.line].name)}: ${nf(q.from)} to ${nf(q.to)} ${esc(p.lines[q.line].unit)} (${q.pct>0?'+':''}${q.pct}%). ${esc(q.reason)}</div></div><div class="side">${q.status==='trio'?'<span class="chip soon">Over 10%</span>':''}<button class="btn sm primary" onclick="A.qcOk('${q.id}')">Approve</button><button class="btn sm" onclick="A.qcNo('${q.id}')">Decline</button></div></div>`}
     const p=x.p;return `<div class="row static"><div class="main"><div>${esc(uname(p.closeReq.by))} wants to close <span class="mono">${p.no}</span></div><div class="small muted">${esc(p.closeReq.reason)}</div></div><div class="side"><button class="btn sm primary" onclick="A.closeOk('${p.id}')">Okay, close it</button><button class="btn sm" onclick="A.closeNo('${p.id}')">Keep open</button></div></div>`;
   }),rows=rowArr.join('');
@@ -613,6 +663,7 @@ function reqsView(){
     <label>Search<input value="${esc(filt.q)}" oninput="filt.q=this.value;A.listOnly()" placeholder="Number or item"></label>
     <label>Stage<select onchange="filt.stage=this.value;A.listOnly()"><option value="">All except rejected</option><option value="_open" ${filt.stage==='_open'?'selected':''}>Open only</option>${Object.entries(STAGE).map(([k,s])=>`<option value="${k}" ${filt.stage===k?'selected':''}>${s.label}</option>`).join('')}</select></label>
     ${u.role!=='store'?`<label>Project<select onchange="filt.site=this.value;A.listOnly()"><option value="">All projects</option>${S.sites.map(s=>`<option value="${s.code}" ${filt.site===s.code?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}
+    ${dateBar('reqs',[['due','Most urgent first'],['new','Newest first'],['old','Oldest first'],['no','By number']],'A.listOnly()','Raised from')}
   </div>
   <div class="list" id="reqlist">${reqListHtml()}</div>`;
 }
@@ -633,11 +684,12 @@ function projView(){
       its.forEach(it=>{const l=lastRate(it.name,r.site,r.id);if(l)est+=l.rate*it.qty;else miss++});
       const ordP=orderedIds(r),ed=(Live.isBoss()||me().role==='pm')&&isOpen(r)&&r.stage!=='clarify';
       return `<div class="preq"><div class="ph"><button class="linkbtn mono" onclick="A.go('req','${r.id}')">${r.no}</button><span class="side" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${dueChip(r.deadline,!isOpen(r))}${stagePill(r)}${catChip(r,c)}${ed?`<button class="btn sm edit" onclick="A.projEdit('${r.id}')">Edit items</button>`:''}</span></div>
-        <ul>${its.map(it=>`<li><span>${esc(it.name)}${it.brand?` <small>· ${esc(it.brand)}</small>`:''}${it.areaType==='specific'&&it.areaName?` <small>· ${esc(it.areaName)}</small>`:''}${ordP.has(it.id)?' <small>· PO issued</small>':''}${(it.changes||[]).length?` <span class="chg">${esc(it.changes[it.changes.length-1])}</span>`:''}</span><span class="q">${nf(it.qty)} ${esc(it.unit)}</span></li>`).join('')}</ul></div>`}).join('');
+        <ul>${its.map(it=>`<li><span>${esc(it.name)}${it.brand?` <small>· ${esc(it.brand)}</small>`:''}${it.areaType==='specific'&&it.areaName?` <small>· ${esc(it.areaName)}</small>`:''}${ordP.has(it.id)?' <small>· PO issued</small>':''}${!ordP.has(it.id)&&urgSt(r,it.id)?` <span class="chip late">Very urgent · ${urgSt(r,it.id)==='final'?'with Raunak':'PO to issue'}</span>`:''}${urgOK(r,it)?` <label class="vu"><input type="checkbox" ${tmp.vu?.[r.id+'|'+it.id]?'checked':''} onchange="A.urgTick('${r.id}','${it.id}',this.checked)"> Very urgent</label>`:''}${(it.changes||[]).length?` <span class="chg">${esc(it.changes[it.changes.length-1])}</span>`:''}</span><span class="q">${nf(it.qty)} ${esc(it.unit)}</span></li>`).join('')}</ul></div>`}).join('');
     tot+=est;
     const r0=reqs.filter(r=>r.items.some(i=>(i.cat||'Others')===c)).length;
     return `<section class="pcat"><h3><span>${esc(c)}</span><span class="small muted">${r0} requisition${r0>1?'s':''} · ${n} item${n>1?'s':''}</span></h3>${rows}
       ${(me().role==='pm'||Live.isBoss())&&(()=>{const nq=reqs.filter(r=>r.stage==='quotes'&&!['final','issue'].includes(catSt(r,c))&&pendItems(r).some(i=>(i.cat||'Others')===c)).length;return nq?`<div class="pfoot" style="align-items:center"><span>One vendor sheet for the ${nq>1?nq+' requisitions':'requisition'} waiting for quotes. The same item is put on one line.</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" onclick="A.projSheet('${sc}',${esc(JSON.stringify(c))})">Vendor sheet</button>${me().role==='pm'||Live.isBuyer()?`<button class="btn sm" onclick="A.projQuote('${sc}',${esc(JSON.stringify(c))})">Add quote</button>`:''}${Live.isBuyer()&&projSendable(sc,c).length?`<button class="btn sm primary" onclick="A.projSend('${sc}',${esc(JSON.stringify(c))})">Send to Raunak (${projSendable(sc,c).length})</button>`:''}</span></div>`:''})()||''}
+      ${urgBar(sc,c,reqs)}${projActBar(sc,c)}
       <div class="pfoot"><span>Estimated at last order rates${miss?` (${miss} item${miss>1?'s':''} with no past order)`:''}</span><b class="num" style="color:var(--ink)">${est?rs(est):'—'}</b></div></section>`}).join('');
   const er=tmp.edit?.combo&&R(tmp.edit.rid);
   const edBox=er&&er.site===sc?`<div id="projed"><p class="small muted" style="margin-bottom:6px">Editing <b class="mono">${er.no}</b> (all its categories). The storekeeper and the next approver see every change.</p>${editTable(er)}</div>`:'';
@@ -646,23 +698,99 @@ function projView(){
   <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" style="width:auto" ${filt.projAll?'checked':''} onchange="A.reqProjAll(this.checked)">Also show requisitions whose PO is already issued</label>
   ${boxes||'<p class="empty">No open requisitions for this project.</p>'}`;
 }
+/* 10: very urgent single item (PM ticks it in the combined view and sends just that item to Raunak) */
+const urgOK=(r,it)=>me()?.role==='pm'&&r.stage==='quotes'&&!['final','issue'].includes(catSt(r,it.cat))&&!urgSt(r,it.id)&&!orderedIds(r).has(it.id)&&quotedAny(r,it);
+function urgBar(sc,c,reqs){const tk=Object.keys(tmp.vu||{}).filter(k=>tmp.vu[k]).map(k=>k.split('|')).filter(([rid,iid])=>{const r=R(rid);return r&&r.site===sc&&r.items.some(i=>i.id===iid&&i.cat===c)});
+  const rs2=reqs.filter(r=>r.items.some(i=>i.cat===c&&urgSt(r,i.id)&&!orderedIds(r).has(i.id)));let h='';
+  if(tk.length)h+=`<div class="pfoot act"><span><b>Very urgent:</b> ${tk.length} item${tk.length>1?'s':''} ticked. Only ${tk.length>1?'these go':'this goes'} to Raunak now; the rest of ${esc(c)} stays with you.</span><button class="btn sm primary" onclick="A.urgSend('${sc}',${esc(JSON.stringify(c))})">Send very urgent to Raunak (${tk.length})</button></div>`;
+  rs2.forEach(r=>{const f=urgItems(r,'final').filter(i=>i.cat===c),is=urgItems(r,'issue').filter(i=>i.cat===c);
+    if(f.length)h+=`<div class="pfoot ${actsRaunak()?'act':''}"><span>Very urgent with Raunak: ${f.map(i=>esc(i.name)).join(', ')} (${r.no.split('/').pop()})</span><button class="btn sm ${actsRaunak()?'primary approve':''}" onclick="A.go('req','${r.id}')">${actsRaunak()?'Approve now':'Open'}</button></div>`;
+    if(is.length)h+=`<div class="pfoot ${Live.isBuyer()?'act ok':''}"><span>Very urgent, vendor confirmed: ${is.map(i=>esc(i.name)).join(', ')} (${r.no.split('/').pop()})</span><button class="btn sm ${Live.isBuyer()?'primary':''}" onclick="A.go('req','${r.id}')">${Live.isBuyer()?'Issue PO':'Open'}</button></div>`});
+  return h}
+function urgBox(r){const all=urgItems(r);if(!all.length||me()?.role==='store')return '';const f=urgItems(r,'final'),is=urgItems(r,'issue'),s=site(r.site),cats=catsOf(r);
+  const ui=c=>all.filter(i=>i.cat===c).map(i=>i.id);
+  return `<div class="box urgbox"><div class="boxh"><h3>Very urgent, sent ahead of the rest <span class="chip late">${f.length?'With Raunak':'PO to be issued'}</span></h3></div>
+   ${cats.filter(c=>ui(c).length).map(c=>`<p class="small muted" style="margin:0">${esc(c)}</p>${compareTable(r,c,cats.indexOf(c),ui(c))}`).join('')}
+   ${f.length&&actsRaunak()?`<div class="actions"><button class="btn primary approve" onclick="A.urgOk('${r.id}')">Confirm vendor for ${f.length>1?f.length+' very urgent items':esc(f[0].name)}</button><button class="btn" onclick="A.urgMore('${r.id}')">Ask for more quotes</button></div>`:f.length?'<p class="small muted">Waiting for Raunak to confirm the vendor.</p>':''}
+   ${is.length&&Live.isBuyer()?`${s.companies.length>1?`<label style="max-width:360px">Bill to company<select id="ug_co">${s.companies.map(c=>`<option ${c===(r.company||s.companies[0])?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}<div class="actions"><button class="btn primary" onclick="A.urgIssue('${r.id}')">Issue PO now for ${is.length>1?is.length+' very urgent items':esc(is[0].name)}</button></div>`:is.length?'<p class="small muted">Vendor confirmed. The procurement manager issues the PO.</p>':''}</div>`}
 /* Vendor sheet for one category across all open requisitions of a project: same item (name + unit + brand) on one line. */
 function projSendable(sc,cat){return visibleReqs().filter(r=>r.site===sc&&r.stage==='quotes'&&!['final','issue'].includes(catSt(r,cat))&&pendItems(r).some(i=>i.cat===cat)&&(r.quotes[cat]||[]).length)}
 function projMerge(sc,cat){const reqs=visibleReqs().filter(r=>r.site===sc&&r.stage==='quotes'&&!['final','issue'].includes(catSt(r,cat))&&pendItems(r).some(i=>(i.cat||'Others')===cat)).sort((a,b)=>a.deadline-b.deadline);
   const m=new Map();reqs.forEach(r=>pendItems(r).filter(i=>(i.cat||'Others')===cat).forEach(it=>{const k=[it.name.trim().toLowerCase(),it.unit,(it.brand||'').toLowerCase()].join('|');
     const x=m.get(k)||{...it,id:'pm_'+m.size,qty:0,from:[],spec:''};x.qty+=+it.qty;x.from.push({rid:r.id,iid:it.id,no:r.no,qty:+it.qty,area:it.areaType==='specific'?it.areaName:''});if(it.spec&&!x.spec.includes(it.spec))x.spec=(x.spec?x.spec+'\n':'')+it.spec;m.set(k,x)}));
   return {reqs,items:[...m.values()]}}
+/* ---- Combined approval and combined PO, per category per project (preview, 4 Dec 2026) ----
+   catAt: where one category of a requisition stands: 'final' = with Raunak, 'issue' = vendors confirmed, PO to issue. */
+function catAt(r,c){if(!pendItems(r).some(i=>i.cat===c))return '';const st=catSt(r,c);
+  if(r.stage==='quotes')return st==='final'||st==='issue'?st:'';
+  if(r.stage==='final')return 'final';
+  if(r.stage==='issue'&&!r.pmDecides&&!r.direct&&!r.smallOrder)return 'issue';return ''}
+const projAt=(sc,c,st)=>visibleReqs().filter(r=>r.site===sc&&catAt(r,c)===st).sort((a,b)=>a.deadline-b.deadline);
+function projActBar(sc,c){const fin=projAt(sc,c,'final'),iss=projAt(sc,c,'issue'),k=esc(JSON.stringify(sc+'|'+c));let h='';
+  if(fin.length&&actsRaunak())h+=`<div class="pfoot act"><span><b>${fin.length} requisition${fin.length>1?'s':''} waiting for your approval</b> in ${esc(c)}. Approve the vendors for all of them on one screen.</span><button class="btn sm primary approve" onclick="A.go('pcat',${k})">Approve together (${fin.length})</button></div>`;
+  else if(fin.length)h+=`<div class="pfoot"><span>${fin.length} requisition${fin.length>1?'s':''} with Raunak for ${esc(c)}.</span></div>`;
+  if(iss.length&&Live.isBuyer())h+=`<div class="pfoot act ok"><span><b>Vendors confirmed</b> for ${iss.length} requisition${iss.length>1?'s':''}. Issue one PO per vendor covering all of them.</span><button class="btn sm primary" onclick="A.go('pcat',${k})">Issue combined PO</button></div>`;
+  return h}
+/* Merge the items of one category across requisitions: same name + unit + brand on one line. */
+function paLines(reqs,c){const m=new Map();reqs.forEach(r=>pendItems(r).filter(i=>i.cat===c).forEach(it=>{const k=[it.name.trim().toLowerCase(),it.unit,(it.brand||'').toLowerCase()].join('|');
+  const x=m.get(k)||{key:k,name:it.name,unit:it.unit,brand:it.brand||'',qty:0,parts:[]};x.qty+=+it.qty;x.parts.push({r,it});m.set(k,x)}));return [...m.values()]}
+function paVendors(reqs,c){const v=[];reqs.forEach(r=>(r.quotes[c]||[]).forEach(q=>{if(!v.includes(q.vendorId))v.push(q.vendorId)}));return v}
+const paQuote=(r,c,vid,it)=>(r.quotes[c]||[]).find(q=>q.vendorId===vid&&+q.rates[it.id]>0);
+function paCell(l,c,vid){const rs_=l.parts.map(p=>{const q=paQuote(p.r,c,vid,p.it);return q?{x:+q.rates[p.it.id],g:+q.gst||0,b:q.brand}:null});
+  const have=rs_.filter(Boolean);if(!have.length)return null;const xs=have.map(y=>y.x),lo=Math.min(...xs),hi=Math.max(...xs);
+  return {lo,hi,full:have.length===l.parts.length,gst:have[0].g,brand:have[0].b,amt:l.parts.reduce((a,p,i)=>a+(rs_[i]?rs_[i].x*p.it.qty:0),0)}}
+function paChosen(l,c){const v=[...new Set(l.parts.map(p=>{const q=awardOf(p.r,p.it);return q?q.vendorId:''}))];return v.length===1?v[0]:''}
+/* What the POs will look like: one per vendor, across all the requisitions. */
+function paPOs(reqs,c){const by={};reqs.forEach(r=>pendItems(r).filter(i=>i.cat===c).forEach(it=>{const q=awardOf(r,it);if(!q)return;
+  const g=by[q.vendorId]=by[q.vendorId]||{vid:q.vendorId,lines:{},v:0,reqs:new Set()};const k=[it.name.toLowerCase(),it.unit,+q.rates[it.id]].join('|');
+  const L=g.lines[k]=g.lines[k]||{name:it.name,unit:it.unit,rate:+q.rates[it.id],qty:0};L.qty+=+it.qty;g.v+=+q.rates[it.id]*it.qty*(1+(+q.gst||0)/100);g.reqs.add(r.no)}));return Object.values(by)}
+/* combined approval: an item (or one requisition's share of it) that no vendor quoted */
+function paNQ(l,mode,sc){const np=l.parts.filter(p=>!quotedAny(p.r,p.it));if(!np.length)return '';
+  if(mode!=='final')return '<div class="nqb"><span class="chip">Not quoted</span></div>';
+  const last=lastRate(l.name,sc,null),lv=last&&V(last.vendorId),pr=esc(JSON.stringify(np.map(p=>[p.r.id,p.it.id])));
+  return `<div class="nqb"><span class="chip">Not quoted${np.length<l.parts.length?' for '+np.map(p=>p.r.no.split('/').pop()).join(', '):''}</span>${lv?`<button class="btn sm" onclick="A.nqLast(${pr})">Use last rate ${rsd(last.rate)} · ${esc(lv.name)}</button>`:''}<button class="btn sm" onclick="A.nqManual(${pr})">Order without quote</button></div>`}
+function pcatView(id){const i=String(id||'').indexOf('|'),sc=id.slice(0,i),c=id.slice(i+1),s=site(sc),u=me();
+  const fin=projAt(sc,c,'final'),iss=projAt(sc,c,'issue');
+  const mode=fin.length&&actsRaunak()?'final':iss.length&&Live.isBuyer()?'issue':'';
+  const back=`<button class="linkbtn small" onclick="A.go('reqs')">← Combined by project</button>`;
+  if(!mode)return `<div class="head"><div>${back}<h1 style="font-size:1.3rem;margin-top:4px">${esc(c)} · ${esc(s?.name||sc)}</h1></div></div><p class="empty">Nothing waiting here now.</p>`;
+  const reqs=mode==='final'?fin:iss,lines=paLines(reqs,c),vids=paVendors(reqs,c);
+  reqs.forEach(r=>fillAward(r,pendItems(r).filter(x=>x.cat===c)));
+  const tot=vids.map(v=>lines.reduce((a,l)=>{const x=paCell(l,c,v);return a+(x?x.amt*(1+x.gst/100):0)},0)),fullV=vids.map(v=>lines.every(l=>paCell(l,c,v)?.full)),minT=Math.min(...tot.filter((x,j)=>fullV[j]));
+  const table=`<div class="tw pa-wide"><table class="cmp"><thead><tr><th>Item</th><th class="num">Total qty</th><th class="num">Last order</th>${vids.map(v=>{const q0=reqs.flatMap(r=>r.quotes[c]||[]).find(q=>q.vendorId===v);return `<th class="num">${esc(V(v)?.name)}<small>${esc(q0?.brand||'')} · GST ${q0?.gst??0}%</small></th>`}).join('')}</tr></thead><tbody>
+   ${lines.map(l=>{const last=lastRate(l.name,sc,null),cells=vids.map(v=>paCell(l,c,v)),pos=cells.filter(Boolean).map(x=>x.lo),m=pos.length?Math.min(...pos):0,ch=paChosen(l,c);
+    return `<tr><td style="min-width:230px"><b>${esc(l.name)}</b>${l.brand?`<small>${esc(l.brand)}</small>`:''}<div class="pa-from">${l.parts.map(p=>`<div><span class="mono">${p.r.no.split('/').pop()}</span>${p.it.areaType==='specific'&&p.it.areaName?`<span>${esc(p.it.areaName)}</span>`:''}${mode==='final'?`<input type="number" min="0" step="any" aria-label="Quantity for ${esc(p.r.no)}" value="${p.it.qty}" onchange="A.paQty('${p.r.id}','${p.it.id}',this.value)">`:`<span>${nf(p.it.qty)}</span>`}<span>${esc(l.unit)}</span></div>`).join('')}</div></td>
+     <td class="num"><b>${nf(l.qty)}</b> ${esc(l.unit)}</td>
+     <td class="num">${last?`${rsd(last.rate)}<small>${esc(last.vendor)}</small><small>${fmtD(last.at)}</small>`:'<span class="muted small">No past order</span>'}${paNQ(l,mode,sc)}</td>
+     ${cells.map((x,j)=>{const v=vids[j],aw=ch===v;return `<td class="num ${x&&x.lo===m&&vids.length>1?'best':''} ${aw?'aw':''}">${x?(x.lo===x.hi?rsd(x.lo):rsd(x.lo)+' to '+rsd(x.hi))+`<small>= ${rs(x.amt)}${x.full?'':' (not all requisitions)'}</small>`+rateFlag(x.lo,last):'—'}
+       ${x&&mode==='final'?`<label class="awpick"><input type="radio" name="pa_${esc(l.key)}" ${aw?'checked':''} onchange="A.paAward(${esc(JSON.stringify(id))},${esc(JSON.stringify(l.key))},'${v}')"> Order from here</label>`:aw?'<span class="chip ok">Chosen</span>':''}</td>`}).join('')}</tr>`}).join('')}</tbody>
+   <tfoot><tr><td colspan="3">Total incl. GST (all items from this vendor)</td>${tot.map((x,j)=>`<td class="num ${x===minT&&fullV[j]&&vids.length>1?'best':''}">${rs(x)}${x===minT&&fullV[j]&&vids.length>1?'<small>Lowest</small>':fullV[j]?'':'<small>Some items not quoted</small>'}</td>`).join('')}</tr></tfoot></table></div>`;
+  const cards=`<div class="pa-cards">${lines.map(l=>{const last=lastRate(l.name,sc,null),ch=paChosen(l,c),cells=vids.map(v=>({v,x:paCell(l,c,v)})).filter(y=>y.x).sort((a,b)=>a.x.lo-b.x.lo);
+    return `<div class="pa-card"><div class="t"><span>${esc(l.name)}${l.brand?` <small class="muted" style="font-weight:400">· ${esc(l.brand)}</small>`:''}</span><span class="num">${nf(l.qty)} ${esc(l.unit)}</span></div>
+     <div class="pa-from" style="margin:0">${l.parts.map(p=>`<div><span class="mono">${p.r.no.split('/').pop()}</span>${p.it.areaType==='specific'&&p.it.areaName?`<span>${esc(p.it.areaName)}</span>`:''}${mode==='final'?`<input type="number" min="0" step="any" aria-label="Quantity for ${esc(p.r.no)}" value="${p.it.qty}" onchange="A.paQty('${p.r.id}','${p.it.id}',this.value)">`:`<span>${nf(p.it.qty)}</span>`}<span>${esc(l.unit)}</span></div>`).join('')}</div>
+     <span class="small muted">Last order: ${last?`${rsd(last.rate)} from ${esc(last.vendor)}, ${fmtD(last.at)}`:'none'}</span>${paNQ(l,mode,sc)}
+     ${cells.map(({v,x},j)=>`<div class="pa-opt ${ch===v?'on':''}"><label>${mode==='final'?`<input type="radio" name="pac_${esc(l.key)}" ${ch===v?'checked':''} onchange="A.paAward(${esc(JSON.stringify(id))},${esc(JSON.stringify(l.key))},'${v}')">`:''}<span>${esc(V(v)?.name)}${j===0&&cells.length>1?'<small>Cheapest</small>':''}${x.full?'':'<small>Not quoted for every requisition</small>'}</span></label><span class="r"><b>${x.lo===x.hi?rsd(x.lo):rsd(x.lo)+' to '+rsd(x.hi)}</b><small>= ${rs(x.amt)} + GST ${x.gst}%</small>${rateFlag(x.lo,last)}</span></div>`).join('')}</div>`}).join('')}</div>`;
+  const pos=paPOs(reqs,c),grand=pos.reduce((a,g)=>a+g.v,0),cos=s.companies||[];
+  const sum=`<div class="box"><div class="boxh"><h3>${mode==='final'?'Your choice':'Purchase orders to issue'}: ${pos.length} combined PO${pos.length>1?'s':''}</h3><span class="num"><b>${rs(grand)}</b> <span class="small muted">incl. GST</span></span></div>
+   <div class="pa-sum">${pos.map(g=>`<div class="pa-po"><div class="t"><span>${esc(V(g.vid)?.name)}</span><span class="num">${rs(g.v)}</span></div><ul>${Object.values(g.lines).map(L=>`<li>${esc(L.name)}: ${nf(L.qty)} ${esc(L.unit)} at ${rsd(L.rate)}</li>`).join('')}</ul><span class="small muted">Covers ${[...g.reqs].map(n=>n.split('/').pop()).join(', ')}</span></div>`).join('')}</div>
+   <p class="small muted">${pos.length>1?'One PO per vendor. ':''}Each PO covers every requisition of ${esc(s.name)} in ${esc(c)}. The PO shows the total quantity of each item, and deliveries are still counted against each requisition.</p></div>`;
+  const other=reqs.map(r=>({r,o:[...new Set(pendItems(r).map(x=>x.cat))].filter(x=>x!==c)})).filter(x=>x.o.length);
+  const left=other.length?`<p class="note info small">Other categories stay where they are: ${other.map(x=>`<b class="mono">${x.r.no.split('/').pop()}</b> ${esc(x.o.join(', '))}`).join('; ')}.</p>`:'';
+  const act=mode==='final'?`<div class="actions"><button class="btn primary approve" onclick="A.projConfirm(${esc(JSON.stringify(id))})">Confirm vendors for ${reqs.length} requisition${reqs.length>1?'s':''}</button><button class="btn" onclick="A.projMore(${esc(JSON.stringify(id))})">Ask for more quotes</button></div><p class="small muted">You can change quantities above. Vendors and rates come from the procurement manager's quotes. After you confirm, the procurement manager issues the combined PO.</p>`
+   :`${cos.length>1?`<label style="max-width:360px">Bill to company<select id="pa_co">${cos.map(x=>`<option ${x===(reqs[0].company||cos[0])?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:''}<div class="actions"><button class="btn primary" onclick="A.projIssue(${esc(JSON.stringify(id))})">Issue ${pos.length>1?pos.length+' combined purchase orders':'combined purchase order'}</button></div><p class="small muted">${esc(uname(reqs[0].awardBy||'raunak'))} confirmed the vendors.</p>`;
+  return `<div class="head"><div>${back}<h1 style="font-size:1.3rem;margin-top:4px">${esc(c)} · ${esc(s.name)}</h1><p class="muted">${mode==='final'?'Combined approval':'Combined purchase order'} for ${reqs.length} requisition${reqs.length>1?'s':''}: ${reqs.map(r=>`<button class="linkbtn mono" onclick="A.go('req','${r.id}')">${r.no.split('/').pop()}</button>`).join(', ')}</p></div><div class="actions">${dueChip(Math.min(...reqs.map(r=>r.deadline)),false)}</div></div>
+   ${left}<section class="sec"><h2>Quotes, item by item</h2><p class="small muted">The same item asked in several requisitions is on one line. The small rows under each item show each requisition's own quantity.</p>${table}${cards}</section>${sum}<section class="sec decide">${act}</section>`}
 function reqListHtml(){
   const q=filt.q.toLowerCase();
-  const list=visibleReqs().filter(r=>(filt.stage==='_open'?isOpen(r):filt.stage?r.stage===filt.stage:r.stage!=='rejected')&&(!filt.site||r.site===filt.site)&&(!q||r.no.toLowerCase().includes(q)||r.items.some(i=>(i.name+' '+i.orig).toLowerCase().includes(q))))
-    .sort((a,b)=>(isOpen(b)-isOpen(a))||a.deadline-b.deadline);
+  const so=lf.reqs.sort,list=visibleReqs().filter(r=>(filt.stage==='_open'?isOpen(r):filt.stage?r.stage===filt.stage:r.stage!=='rejected')&&(!filt.site||r.site===filt.site)&&inDates('reqs',r.createdAt)&&(!q||r.no.toLowerCase().includes(q)||r.items.some(i=>(i.name+' '+i.orig).toLowerCase().includes(q))))
+    .sort((a,b)=>so==='new'?b.createdAt-a.createdAt:so==='old'?a.createdAt-b.createdAt:so==='no'?a.no.localeCompare(b.no,'en',{numeric:true}):(isOpen(b)-isOpen(a))||a.deadline-b.deadline);
   const note=filt.stage==='rejected'?`<p class="small muted">Rejected requisitions are deleted automatically ${REJECT_KEEP_DAYS} days after rejection.</p>`:'';
   return note+(list.map(reqRow).join('')||'<p class="empty">No requisitions match.</p>');
 }
 function tracker(r){
   if(r.stage==='rejected')return '';
   const f=[...flowFor(r.site),'approved'];const cur=r.stage==='clarify'?f.indexOf(r.returnTo):f.indexOf(r.stage);
-  return `<ol class="track">${f.map((s,i)=>`<li class="${r.stage==='approved'||i<cur?'done':i===cur?'cur':''}">${STAGE[s].short}${i===cur&&r.stage==='clarify'?' (sent back)':''}</li>`).join('')}</ol>`;
+  return `<ol class="track">${f.map((s,i)=>`<li class="${['approved','closed'].includes(r.stage)||i<cur?'done':i===cur?'cur':''}">${STAGE[s].short}${i===cur&&r.stage==='clarify'?' (sent back)':''}</li>`).join('')}</ol>`;
 }
 function itemsTable(r){
   const u=me(),edit=r.stage==='clarify'&&u.role==='store'&&u.site===r.site;
@@ -678,7 +806,7 @@ function itemsTable(r){
 }
 /* last purchase rate, estimates, rate-change flags, per-item vendor award */
 function lastRate(name,sc,exclReq){const ty=site(sc).type,n=String(name||'').toLowerCase();let best=null;
-  S.pos.forEach(p=>{if(site(p.site).type!==ty||p.reqId===exclReq)return;p.lines.forEach(l=>{if(l.name.toLowerCase()===n&&l.rate>0&&(!best||p.createdAt>best.at))best={rate:l.rate,unit:l.unit,at:p.createdAt,vendor:V(p.vendorId)?.name||'',po:p.no}})});return best}
+  S.pos.forEach(p=>{if(site(p.site).type!==ty||p.reqId===exclReq)return;p.lines.forEach(l=>{if(l.name.toLowerCase()===n&&l.rate>0&&(!best||p.createdAt>best.at))best={rate:l.rate,unit:l.unit,at:p.createdAt,vendor:V(p.vendorId)?.name||'',vendorId:p.vendorId,gst:+l.gst||0,brand:l.brand||'',po:p.no}})});return best}
 const rsd=x=>'₹'+(+x).toLocaleString('en-IN',Number.isInteger(+x)?{}:{minimumFractionDigits:2,maximumFractionDigits:2});
 function rateFlag(x,last){if(!x||!last)return '';const pct=(x-last.rate)/last.rate*100;if(Math.abs(pct)<0.5)return '<span class="rflag same">Same as last order</span>';return `<span class="rflag ${pct>0?'up':'down'}">${pct>0?'▲':'▼'} ${Math.abs(pct).toFixed(1)}% vs last ${rsd(last.rate)}</span>`}
 function rateChanges(r){const out=[];r.items.forEach(it=>{const last=lastRate(it.name,r.site,r.id);if(!last)return;(r.quotes[it.cat]||[]).forEach(q=>{const x=+q.rates[it.id];if(x>0){const pct=(x-last.rate)/last.rate*100;if(Math.abs(pct)>=0.5)out.push({it,q,x,last,pct})}})});return out}
@@ -688,20 +816,34 @@ function awardOf(r,it){const id=r.award?.[it.id];return (r.quotes[it.cat]||[]).f
 function awardSummary(r){const by={};let total=0;(r.stage==='approved'?r.items:pendItems(r)).forEach(it=>{const q=awardOf(r,it);if(!q)return;const v=+q.rates[it.id]*it.qty*(1+(+q.gst||0)/100);total+=v;const n=V(q.vendorId)?.name||'Vendor';(by[n]=by[n]||{n:0,v:0});by[n].n++;by[n].v+=v});return {by,total}}
 const canChoose=(r,cat)=>(r.stage==='final'&&canAct(r))||(r.stage==='issue'&&r.pmDecides&&me()?.role==='pm')||(!!cat&&r.stage==='quotes'&&catSt(r,cat)==='final'&&actsRaunak());
 function estLine(r){const e=estimate(r);return `<p class="small"><b>Estimated value: ${rs(e.sum)}</b> <span class="muted">before GST, at last order rates. ${e.have===e.n?'All items have a past rate.':`${e.n-e.have} of ${e.n} item${e.n>1?'s':''} ordered for the first time, not included.`}</span></p>`}
-function compareTable(r,cat,k){
-  const u=me(),its=r.items.filter(i=>i.cat===cat),qs=r.quotes[cat]||[];
-  if(!qs.length)return '<p class="muted small">No quotes yet.</p>';
-  const ordd=orderedIds(r),choose=canChoose(r,cat),showAw=['issue','approved'].includes(r.stage)||choose||catSt(r,cat)==='issue'||its.some(i=>ordd.has(i.id)),pmEdit=r.stage==='quotes'&&u.role==='pm';
-  const tot=qs.map(q=>quoteTotal(its,q)),min=Math.min(...tot);
-  return `<div class="tw"><table class="cmp"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Last order</th>${qs.map(q=>`<th class="num">${esc(V(q.vendorId)?.name)}<small>${esc(q.brand)} · GST ${q.gst}%${q.files?.length?' · from file':''}</small>${q.contract?'<span class="chip info">Rate contract</span>':''}</th>`).join('')}<th>Cheapest vendor</th></tr></thead>
+/* Buttons for an item that no vendor quoted (4, 5, 7). Raunak: use the last order rate, or order without a quote at a rate he gives.
+   Procurement manager: order now at the last order rate (no approval needed), or ask Raunak to approve an order without a quote. */
+function nqBtns(r,it,who){const last=lastRate(it.name,r.site,r.id),lv=last&&V(last.vendorId),pr=esc(JSON.stringify([[r.id,it.id]]));
+  if(who==='raunak')return `<span class="chip">Not quoted</span>${lv?`<button class="btn sm" onclick="A.nqLast(${pr})">Use last rate ${rsd(last.rate)} · ${esc(lv.name)}</button>`:''}<button class="btn sm" onclick="A.nqManual(${pr})">Order without quote</button>`;
+  return `<span class="chip">Not quoted</span>${lv?`<button class="btn sm" onclick="A.lastOrder('${r.id}','${it.id}')">Order now at last rate ${rsd(last.rate)}</button>`:''}<button class="btn sm" onclick="A.nqManual(${pr})">Order without quote (Raunak approves)</button>`}
+function compareTable(r,cat,k,only){
+  const u=me(),ordd=orderedIds(r),urgMode=!!only;
+  const its=r.items.filter(i=>i.cat===cat&&(only?only.includes(i.id):!(urgSt(r,i.id)&&!ordd.has(i.id)))),qsAll=r.quotes[cat]||[];
+  const qs=only?qsAll.filter(q=>its.some(it=>+q.rates[it.id]>0)):qsAll;
+  const choose=urgMode?(!!its.length&&urgSt(r,its[0].id)==='final'&&actsRaunak()):canChoose(r,cat);
+  const pmNQ=!urgMode&&r.stage==='quotes'&&u.role==='pm'&&!['final','issue'].includes(catSt(r,cat));
+  const nqCell=it=>ordd.has(it.id)?'<span class="chip ok">PO issued</span>':quotedAny(r,it)?'':choose?nqBtns(r,it,'raunak'):pmNQ?nqBtns(r,it,'pm'):'<span class="chip">Not quoted</span>';
+  if(!its.length)return '';
+  if(!qs.length){if(its.every(i=>ordd.has(i.id)))return '<p class="muted small">Ordered without a vendor quote.</p>';if(!pmNQ&&!choose)return '<p class="muted small">No quotes yet.</p>';
+    const nk=r.id+'|'+cat;if(!choose&&!tmp.nqShow?.[nk])return `<p class="muted small">No quotes yet. <button class="linkbtn small" onclick="tmp.nqShow={...(tmp.nqShow||{}),[${esc(JSON.stringify(nk))}]:1};render()">Order an item without a quote</button></p>`;
+    return `<p class="muted small">No quotes yet.</p><div class="tw"><table class="cmp"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Last order</th><th>Without a quote</th></tr></thead><tbody>${its.map(it=>{const last=lastRate(it.name,r.site,r.id);
+      return `<tr><td>${esc(it.name)}</td><td class="num">${nf(it.qty)} ${esc(it.unit)}</td><td class="num">${last?`${rsd(last.rate)}<small>${esc(last.vendor)}</small><small>${fmtD(last.at)}</small>`:'<span class="muted small">No past order</span>'}</td><td><div class="nqb">${nqCell(it)}</div></td></tr>`}).join('')}</tbody></table></div>`}
+  const showAw=['issue','approved'].includes(r.stage)||choose||catSt(r,cat)==='issue'||(urgMode&&urgSt(r,its[0].id)==='issue')||its.some(i=>ordd.has(i.id)),pmEdit=(r.stage==='quotes'||(r.stage==='issue'&&r.pmDecides))&&u.role==='pm'&&!urgMode;
+  const tot=qs.map(q=>quoteTotal(its,q)),full=qs.map(q=>its.every(it=>+q.rates[it.id]>0||ordd.has(it.id))),fullT=tot.filter((x,j)=>full[j]),min=Math.min(...(fullT.length?fullT:tot));
+  return `<div class="tw"><table class="cmp"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Last order</th>${qs.map(q=>`<th class="num">${esc(V(q.vendorId)?.name)}<small>${esc(q.brand)} · GST ${q.gst}%${q.files?.length?' · from file':''}</small>${q.contract?'<span class="chip info">Rate contract</span>':''}${q.noQuote?`<span class="chip soon">${NQ_LABEL[q.noQuote]||'No quote'}</span>`:''}</th>`).join('')}<th>Cheapest vendor</th></tr></thead>
   <tbody>${its.map(it=>{const rates=qs.map(q=>+q.rates[it.id]||0),pos=rates.filter(x=>x>0),m=pos.length?Math.min(...pos):0,last=lastRate(it.name,r.site,r.id),aw=awardOf(r,it);
     const cheapest=qs.filter((q,j)=>rates[j]===m&&m>0).map(q=>V(q.vendorId)?.name);
-    return `<tr><td>${esc(it.name)}</td><td class="num">${nf(it.qty)} ${esc(it.unit)}</td>
+    return `<tr><td>${esc(it.name)}${urgSt(r,it.id)&&!ordd.has(it.id)?' <span class="chip late">Very urgent</span>':''}</td><td class="num">${nf(it.qty)} ${esc(it.unit)}</td>
     <td class="num">${last?`${rsd(last.rate)}<small>${esc(last.vendor)}</small><small>${fmtD(last.at)}</small>`:'<span class="muted small">No past order</span>'}</td>
     ${rates.map((x,j)=>{const q=qs[j],isAw=aw&&aw.id===q.id;return `<td class="num ${x===m&&x>0&&qs.length>1?'best':''} ${showAw&&isAw?'aw':''}">${x?rsd(x):'—'}${x?`<small>per ${esc(it.unit.replace(/s$/,''))} · = ${rs(x*it.qty)}</small>`:''}${rateFlag(x,last)}
       ${choose&&x&&!ordd.has(it.id)?`<label class="awpick"><input type="radio" name="aw_${it.id}" ${isAw?'checked':''} onchange="A.award('${r.id}','${it.id}','${q.id}')"> Order from here</label>`:showAw&&isAw?'<span class="chip ok">Chosen</span>':''}</td>`}).join('')}
-    <td><b>${cheapest.map(esc).join(', ')||'—'}</b>${cheapest.length?`<small>${rsd(m)} per ${esc(it.unit.replace(/s$/,''))}</small>`:''}</td></tr>`}).join('')}</tbody>
-  <tfoot><tr><td colspan="3">Total incl. GST (all items from this vendor)</td>${tot.map(x=>`<td class="num ${x===min&&qs.length>1?'best':''}">${rs(x)}${x===min&&qs.length>1?'<small>Lowest</small>':''}</td>`).join('')}<td></td></tr>
+    <td>${cheapest.length?`<b>${cheapest.map(esc).join(', ')}</b><small>${rsd(m)} per ${esc(it.unit.replace(/s$/,''))}</small>`:`<div class="nqb">${nqCell(it)}</div>`}</td></tr>`}).join('')}</tbody>
+  <tfoot><tr><td colspan="3">Total incl. GST (all items from this vendor)</td>${tot.map((x,j)=>`<td class="num ${x===min&&full[j]&&qs.length>1?'best':''}">${rs(x)}${x===min&&full[j]&&qs.length>1?'<small>Lowest</small>':full[j]?'':'<small>Some items not quoted</small>'}</td>`).join('')}<td></td></tr>
   ${pmEdit?`<tr><td colspan="3"></td>${qs.map(q=>`<td class="num"><button class="linkbtn small" onclick="A.delQuote('${r.id}',${k},'${q.id}')">Remove</button></td>`).join('')}<td></td></tr>`:''}
   </tfoot></table></div>`;
 }
@@ -725,7 +867,7 @@ function reqView(r){
   if(!r)return '<p>Not found.</p>';
   const u=me(),s=site(r.site),cats=catsOf(r);
   const showQ=u.role!=='store'&&(['quotes','final','issue','approved'].includes(r.stage)||Object.keys(r.quotes).length);
-  const pmQ=r.stage==='quotes'&&u.role==='pm';
+  const pmQ=(r.stage==='quotes'||(r.stage==='issue'&&r.pmDecides&&!r.direct))&&u.role==='pm';
   let act='';
   if(canAct(r)){
     const o=ownerOf(r),behalf=o!=='pm'&&o!=='store'&&o!==u.id?`<p class="note info">You are acting on behalf of ${esc(uname(o))}, who has handed over approvals.</p>`:'';
@@ -740,7 +882,7 @@ function reqView(r){
   if(canRejectAny(r)&&!act.includes("A.reject('"))act+=`<div class="actions"><button class="btn danger" onclick="A.reject('${r.id}')">Reject</button><span class="small muted">You can reject at any step</span></div>`;
   if(u.role==='store'&&u.site===r.site)act+=`<div class="actions"><button class="btn" onclick="A.repeat('${r.id}')">Repeat this requisition</button><span class="small muted">Copies its items into a new requisition</span></div>`;
   if(u.role==='store'&&u.site===r.site&&isOpen(r)&&r.stage!=='clarify')act+=`<div class="actions"><button class="btn urgent" onclick="A.urgent('${r.id}')">${t('urgent')}</button><span class="small muted">Sends a WhatsApp nudge to ${esc(ownerName(r))}</span></div>`;
-  const pos=S.pos.filter(p=>p.reqId===r.id);
+  const pos=posOf(r);
   const tl=[...r.remarks.map(x=>({at:x.at,by:x.by,text:`${x.kind}: ${x.text}`})),...S.audit.filter(a=>a.ref===r.no)].sort((a,b)=>b.at-a.at);
   return `<div class="head"><div><button class="linkbtn small" onclick="A.go('reqs')">← ${t('reqs')}</button><h1 class="mono" style="font-size:1.3rem;margin-top:4px">${r.no}</h1>
     <p class="muted">${esc(s.name)} · raised by ${esc(uname(r.createdBy))} on ${fmtDT(r.createdAt)}</p></div>
@@ -748,18 +890,39 @@ function reqView(r){
   ${tracker(r)}
   ${isOpen(r)?`<p class="small">${t('withWho')}: <b>${esc(ownerName(r))}</b> <span class="muted">for ${dur(now()-r.stageSince)}${now()-r.stageSince>4*H?' · auto reminder sent':''}</span></p>`:''}
   <section class="sec"><div class="head"><h2>Items</h2>${canEditItems(r)&&tmp.edit?.rid!==r.id?`<button class="btn sm edit" onclick="A.edStart('${r.id}')">✎ Edit items</button>`:canAskChange(r)&&tmp.edit?.rid!==r.id?`<button class="btn sm edit" onclick="A.edStart('${r.id}',true)">✎ Ask for item changes</button>`:''}</div>${chgBox(r)}${tmp.edit?.rid===r.id&&(canEditItems(r)||(tmp.edit.ask&&canAskChange(r)))?editTable(r):itemsTable(r)}${u.role!=='store'?estLine(r):''}</section>
-  ${showQ?`<section class="sec"><div class="head"><h2>Quotes</h2><div class="actions">${pmQ?'<span class="small muted">Add as many quotes as you like for each category</span>':''}${(pmQ||(u.id==='raunak'&&isOpen(r)))&&cats.length>1?`<button class="btn sm" onclick="A.comboSheet('${r.id}')">Combined vendor sheet</button>`:''}${u.role!=='store'&&Object.values(r.quotes).some(a=>a.length)?`<button class="btn sm" onclick="A.xlsx('${r.id}',this)">Download comparison (Excel)</button>`:''}</div></div>
-    ${contractBox(r)}${changesBox(r)}${cats.map((c,k)=>`<div class="box"><div class="boxh"><h3>${esc(c)} ${catChip(r,c)}</h3>${catActs(r,c)}${pmQ||(u.id==='raunak'&&isOpen(r))?`<div class="actions"><button class="btn sm" onclick="A.sheet('${r.id}',${k})">Vendor sheet</button>${pmQ?`<button class="btn sm primary" onclick="A.addQuote('${r.id}',${k})">Add quote</button>`:''}</div>`:''}</div>${compareTable(r,c,k)}</div>`).join('')}${['final','issue','approved'].includes(r.stage)?awardBox(r):''}</section>`:''}
+  ${showQ?`<section class="sec"><div class="head"><h2>Quotes</h2><div class="actions">${pmQ?`<span class="small muted">${r.stage==='issue'?'You can still add quotes before you choose':'Add as many quotes as you like for each category'}</span>`:''}${(pmQ||(u.id==='raunak'&&isOpen(r)))&&cats.length>1?`<button class="btn sm" onclick="A.comboSheet('${r.id}')">Combined vendor sheet</button>`:''}${u.role!=='store'&&Object.values(r.quotes).some(a=>a.length)?`<button class="btn sm" onclick="A.xlsx('${r.id}',this)">Download comparison (Excel)</button>`:''}</div></div>
+    ${urgBox(r)}${contractBox(r)}${changesBox(r)}${cats.map((c,k)=>`<div class="box"><div class="boxh"><h3>${esc(c)} ${catChip(r,c)}</h3>${catActs(r,c)}${pmQ||(u.id==='raunak'&&isOpen(r))?`<div class="actions"><button class="btn sm" onclick="A.sheet('${r.id}',${k})">Vendor sheet</button>${pmQ?`<button class="btn sm primary" onclick="A.addQuote('${r.id}',${k})">Add quote</button>`:''}</div>`:''}</div>${compareTable(r,c,k)}</div>`).join('')}${['final','issue','approved'].includes(r.stage)?awardBox(r):''}</section>`:''}
   ${pos.length?`<section class="sec"><h2>Purchase orders</h2><div class="list">${pos.map(poRow).join('')}</div></section>`:''}
   ${act?`<section class="sec decide">${act}</section>`:''}
   <section class="sec"><h2>Remarks and history</h2><ul class="timeline">${tl.map(x=>`<li><span class="when">${fmtDT(x.at)}</span><span><b>${esc(uname(x.by))}</b> ${esc(x.text)}</span></li>`).join('')}</ul></section>`;
 }
 
 /* ---------- purchase orders ---------- */
-function poStatus(p){if(p.status==='closed')return '<span class="chip">Closed</span>';if(p.status==='done')return '<span class="chip ok">Fully received</span>';const rec=p.lines.some(l=>l.received>0);return `<span class="chip ${rec?'soon':'info'}">${rec?'Partly received':'Open'}</span>`}
+/* 8 (12 Dec 2026): a PO closes by itself once every item is fully received; partly received POs stay open. */
+/* 16 Dec 2026: a PO issued without rates (e.g. ordered directly) does not close when the material arrives.
+   The procurement manager first adds the rates of the items still without one; then the PO and its requisition close. */
+const noRateLines=p=>p.lines.filter(l=>!(+l.rate>0));
+const fullyRec=p=>p.lines.length&&p.lines.every(l=>l.received>=l.qty-1e-9);
+const missingRates=p=>!!p.rateMissing||(me()?.role!=='store'&&noRateLines(p).length>0);
+const ratesDue=p=>p.status!=='cancelled'&&missingRates(p)&&(fullyRec(p)||p.status==='closed'||!!p.ratesDue);
+function autoClose(p){if(p.status==='open'&&fullyRec(p)&&missingRates(p)){if(!p.ratesDue){p.ratesDue=true;log('All material received. Waiting for the procurement manager to add rates before closing',p.no);send(targets('pm'),`${p.no}: all material received. Please add the rates for the items without a rate, so the PO and requisition can close.`,'Rates needed')}return false}
+  if(p.status==='open'&&fullyRec(p)){p.status='closed';p.autoClosed=true;p.closeNote='Closed automatically: all material received.';log('PO closed automatically: all material received',p.no);return true}return false}
+const poActive=p=>p.status==='open';
+function poStatus(p){if(ratesDue(p))return '<span class="chip soon">Received · rates to be added</span>';if(p.status==='done'||p.autoClosed)return '<span class="chip ok">Fully received · closed</span>';if(p.status==='closed')return '<span class="chip">Closed</span>';const rec=p.lines.some(l=>l.received>0);return `<span class="chip ${rec?'soon':'info'}">${rec?'Partly received':'Open'}</span>`}
 function poRow(p){return `<button class="row" onclick="A.go('po','${p.id}')"><div class="main"><div><span class="mono">${p.no}</span> <span class="muted">· ${esc(site(p.site)?.name)}</span></div><div class="small muted">${esc(V(p.vendorId)?.name)} · ${esc(p.cat)}</div></div><div class="side">${me()?.role==='store'?'':`<span class="small num">${rs(poValue(p))}</span>`}${poStatus(p)}</div></button>`}
-function posView(){const l=visiblePOs().sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1)||b.createdAt-a.createdAt);
-  return `<div class="head"><h1>${t('pos')}</h1></div><div class="list">${l.map(poRow).join('')||'<p class="empty">No purchase orders yet. They are created when Raunak gives final approval.</p>'}</div>`}
+function poList(){const f=lf.pos,q=f.q.trim().toLowerCase(),store=me().role==='store';
+  return visiblePOs().filter(p=>(f.st==='all'||(f.st==='active'?poActive(p):!poActive(p)))&&(!f.site||p.site===f.site)&&inDates('pos',p.createdAt)&&(!q||(p.no+' '+p.reqNo+' '+(V(p.vendorId)?.name||'')+' '+p.lines.map(l=>l.name).join(' ')).toLowerCase().includes(q)))
+    .sort((a,b)=>f.sort==='val'&&!store?poValue(b)-poValue(a):f.sort==='vendor'?(V(a.vendorId)?.name||'').localeCompare(V(b.vendorId)?.name||'')||b.createdAt-a.createdAt:byTime('pos',a.createdAt,b.createdAt))}
+function posView(){const f=lf.pos,store=me().role==='store',l=poList(),n=visiblePOs().filter(poActive).length;
+  return `<div class="head"><div><h1>${t('pos')}</h1><p class="muted">${n} active. A PO closes by itself once everything is received.</p></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <label>Search<input value="${esc(f.q)}" oninput="lf.pos.q=this.value;A.poList()" placeholder="Number, vendor or item"></label>
+    <label>Show<select onchange="lf.pos.st=this.value;A.poList()"><option value="active" ${f.st==='active'?'selected':''}>Active (open or partly received)</option><option value="done" ${f.st==='done'?'selected':''}>Fully received or closed</option><option value="all" ${f.st==='all'?'selected':''}>All</option></select></label>
+    ${store?'':`<label>Project<select onchange="lf.pos.site=this.value;A.poList()"><option value="">All projects</option>${S.sites.map(s=>`<option value="${s.code}" ${f.site===s.code?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`}
+    ${dateBar('pos',[['new','Newest first'],['old','Oldest first'],...(store?[]:[['val','Highest value first']]),['vendor','Vendor A to Z']],'A.poList()','Issued from')}
+  </div>
+  <div class="list" id="polist">${poListHtml(l)}</div>`}
+function poListHtml(l){return l.map(poRow).join('')||(visiblePOs().length?'<p class="empty">No purchase orders match.</p>':'<p class="empty">No purchase orders yet. They are created when Raunak gives final approval.</p>')}
 function poView(p){
   if(!p)return '<p>Not found.</p>';
   const u=me(),s=site(p.site),v=V(p.vendorId);
@@ -771,30 +934,39 @@ function poView(p){
     if((u.role==='pm'||u.role==='trio')&&p.closeReq?.status!=='pending')act+=`<button class="btn" onclick="A.closeAsk('${p.id}')">Request to close this PO</button>`;
   }
   const qc=S.qty.filter(q=>q.poId===p.id);
-  return `<div class="head"><div><button class="linkbtn small" onclick="A.go('pos')">← ${t('pos')}</button><h1 class="mono" style="font-size:1.3rem;margin-top:4px">${p.no}</h1><p class="muted">From requisition <button class="linkbtn" onclick="A.go('req','${p.reqId}')">${p.reqNo}</button></p></div><div class="actions">${poStatus(p)}</div></div>
+  const rids=p.reqIds||[p.reqId],shown=p.combined?Object.values(p.lines.reduce((m,l)=>{const k=[l.name.toLowerCase(),l.unit,l.brand,l.rate,l.gst].join('|'),x=m[k]=m[k]||{...l,qty:0,received:0,parts:[]};x.qty+=+l.qty;x.received+=+l.received;x.parts.push({no:R(l.reqId)?.no||'',qty:+l.qty});return m},{})):p.lines;
+  const from=l=>l.parts&&l.parts.length>1?`<small>${l.parts.map(x=>`${nf(x.qty)} for ${esc(x.no.split('/').pop())}`).join(' + ')}</small>`:l.parts?`<small>for ${esc(l.parts[0].no.split('/').pop())}</small>`:'';
+  return `<div class="head"><div><button class="linkbtn small" onclick="A.go('pos')">← ${t('pos')}</button><h1 class="mono" style="font-size:1.3rem;margin-top:4px">${p.no}</h1><p class="muted">${p.combined?`Combined PO for ${rids.length} requisitions:`:'From requisition'} ${rids.map(id=>`<button class="linkbtn mono" onclick="A.go('req','${id}')">${R(id)?.no||p.reqNo}</button>`).join(', ')}</p></div><div class="actions">${poStatus(p)}</div></div>
   ${p.direct?`<p class="note info"><b>Ordered directly by ${esc(uname(p.direct.by))}</b>, no PO was sent to the vendor. For delivery questions, contact the procurement manager.</p>`:''}
   ${p.closeReq?.status==='pending'?`<p class="note">${esc(uname(p.closeReq.by))} asked to close this PO: "${esc(p.closeReq.reason)}". Waiting for the storekeeper to okay it.</p>`:''}
   ${p.status==='closed'?`<p class="note info">Closed. ${esc(p.closeNote)}</p>`:''}
+  ${ratesBox(p)}
   ${act?`<div class="actions">${act}</div>`:''}
   <div class="podoc">
     <div class="lh"><div><div class="name">${esc(p.company||'')}</div><div class="small muted">${esc(coInfo(p.company).address||'Siliguri, West Bengal')}</div></div><div style="text-align:right"><div style="font-weight:600;letter-spacing:.08em">${p.direct?'DIRECT ORDER':'PURCHASE ORDER'}</div><div class="mono">${p.no}</div><div class="small muted">${fmtD(p.createdAt)}</div></div></div>
     <div class="pometa">
       <div><h4>Bill to</h4>${esc(p.company)}<br><span class="muted">${esc(coInfo(p.company).address||'')}${coInfo(p.company).address?'<br>':''}GSTIN: ${esc(coInfo(p.company).gstin||'Applied for')}</span></div>
       <div><h4>Vendor</h4>${esc(v?.name)}<br><span class="muted">GSTIN: ${esc(v?.gstin||'not given')}<br>${esc(v?.phone)}</span></div>
-      <div><h4>Deliver to</h4>${esc(s.name)}<br><span class="muted">Ref: ${p.reqNo} · ${esc(p.cat)}</span></div>
+      <div><h4>Deliver to</h4>${esc(s.name)}<br><span class="muted">Ref: ${esc(p.reqNo)} · ${esc(p.cat)}</span></div>
     </div>
-    ${myStore||u.role==='store'?`<div class="tw"><table><thead><tr><th>#</th><th>Item</th><th class="num">Qty</th><th class="num">Received</th></tr></thead><tbody>${p.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}<small>${esc(l.brand)}${l.subUnit?' · '+esc(l.subUnit):''}</small></td><td class="num">${nf(l.qty)} ${esc(l.unit)}</td><td class="num">${nf(l.received)}<small>${l.received<l.qty?nf(l.qty-l.received)+' pending':'complete'}</small></td></tr>`).join('')}</tbody></table></div>`:`
+    ${myStore||u.role==='store'?`<div class="tw"><table><thead><tr><th>#</th><th>Item</th><th class="num">Qty</th><th class="num">Received</th></tr></thead><tbody>${shown.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}<small>${esc(l.brand)}${l.subUnit?' · '+esc(l.subUnit):''}</small>${from(l)}</td><td class="num">${nf(l.qty)} ${esc(l.unit)}</td><td class="num">${nf(l.received)}<small>${l.received<l.qty?nf(l.qty-l.received)+' pending':'complete'}</small></td></tr>`).join('')}</tbody></table></div>`:`
     <div class="tw"><table><thead><tr><th>#</th><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">GST</th><th class="num">Amount</th><th class="num">Received</th></tr></thead>
-    <tbody>${p.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}<small>${esc(l.brand)}${l.subUnit?' · '+esc(l.subUnit):''}</small></td><td class="num">${nf(l.qty)} ${esc(l.unit)}</td><td class="num">${'₹'+nf(l.rate)}</td><td class="num">${l.gst}%</td><td class="num">${rs(l.qty*l.rate*(1+l.gst/100))}</td><td class="num">${nf(l.received)}<small>${l.received<l.qty?nf(l.qty-l.received)+' pending':'complete'}</small></td></tr>`).join('')}</tbody>
+    <tbody>${shown.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}<small>${esc(l.brand)}${l.subUnit?' · '+esc(l.subUnit):''}</small>${l.nq?`<small>${l.nq==='last'?'At last order rate, not quoted':'Ordered without quote, approved by Raunak'}</small>`:''}${from(l)}</td><td class="num">${nf(l.qty)} ${esc(l.unit)}</td><td class="num">${'₹'+nf(l.rate)}</td><td class="num">${l.gst}%</td><td class="num">${rs(l.qty*l.rate*(1+l.gst/100))}</td><td class="num">${nf(l.received)}<small>${l.received<l.qty?nf(l.qty-l.received)+' pending':'complete'}</small></td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="5">Taxable value</td><td class="num">${rs(sub)}</td><td></td></tr><tr><td colspan="5">GST</td><td class="num">${rs(gst)}</td><td></td></tr><tr><td colspan="5">Total</td><td class="num">${rs(sub+gst)}</td><td></td></tr></tfoot></table></div>`}
     <div><h4 class="small muted" style="margin:0 0 4px">Terms and conditions</h4><ol class="terms">${S.terms.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>
-    <div class="signs"><div>Prepared by<br><b>Procurement Manager</b></div><div>Vendor confirmed by<br><b>${p.awardBy==='pm10k'?'Procurement Manager (small order, under ₹10,000 rule)':p.awardBy==='pm'?'Procurement Manager (asked by Raunak)':esc(uname(p.awardBy||'raunak'))}</b><br><span class="small muted">Issued in app on ${fmtDT(p.createdAt)}</span></div><div>Vendor acceptance</div></div>
+    <div class="signs"><div>Prepared by<br><b>Procurement Manager</b></div><div>Vendor confirmed by<br><b>${p.lastRate?'Procurement Manager (last order rate, item not quoted)':p.awardBy==='pm10k'?'Procurement Manager (small order, under ₹10,000 rule)':p.awardBy==='pm'?'Procurement Manager (asked by Raunak)':esc(uname(p.awardBy||'raunak'))}</b><br><span class="small muted">Issued in app on ${fmtDT(p.createdAt)}</span></div><div>Vendor acceptance</div></div>
   </div>
   <p class="hint">Downloading the purchase order as a PDF comes in the next update.</p>
   ${qc.length?`<section class="sec"><h2>Quantity changes</h2><div class="list">${qc.map(q=>`<div class="row static"><div class="main">${esc(p.lines[q.line].name)}: ${nf(q.from)} to ${nf(q.to)} (${q.pct>0?'+':''}${q.pct}%)<div class="small muted">${esc(q.reason)}</div></div><span class="chip ${q.status==='approved'?'ok':q.status==='declined'?'bad':'soon'}">${{pm:'With procurement manager',trio:'With '+uname(q.trio),approved:'Approved',declined:'Declined'}[q.status]}</span></div>`).join('')}</div></section>`:''}
   <section class="sec"><h2>Receipts</h2><div class="list">${p.receipts.map(rc=>`<div class="row static"><div class="main">${rc.lines.map((x,i)=>x?`${nf(x)} ${esc(p.lines[i].unit)} ${esc(p.lines[i].name)}`:'').filter(Boolean).join(', ')}<div class="small muted">${fmtDT(rc.at)} · ${esc(uname(rc.by))} · challan ${esc(rc.challan||'not given')}</div></div><span class="chip info">Tally: waiting for connector</span></div>`).join('')||'<p class="empty">Nothing received yet.</p>'}</div></section>`;
 }
 
+function ratesBox(p){if(!ratesDue(p))return '';const u=me();
+  if(!(u.role==='pm'||Live.isBuyer()))return `<p class="note">${u.role==='store'?'All material received. The procurement manager adds the rates, then this PO closes.':'The procurement manager must add the rates for items without a rate. The PO and its requisition close after that.'}</p>`;
+  const ls=p.lines.map((l,i)=>({l,i})).filter(x=>!(+x.l.rate>0));
+  return `<div class="box urgbox"><div class="boxh"><h3>Add rates to close this PO</h3><span class="small muted">This PO was issued without rates. ${fullyRec(p)?'All material is received.':''}</span></div>
+   <div class="tw"><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate, before GST</th><th class="num">GST %</th></tr></thead><tbody>${ls.map(({l,i})=>`<tr><td>${esc(l.name)}</td><td class="num">${nf(l.qty)} ${esc(l.unit)}</td><td class="num"><input id="pr_r_${i}" type="number" inputmode="decimal" min="0" step="any" style="width:110px"></td><td class="num"><input id="pr_g_${i}" type="number" inputmode="decimal" min="0" max="28" step="any" value="${l.gst||18}" style="width:70px"></td></tr>`).join('')}</tbody></table></div>
+   <p class="err" id="pr_err"></p><div class="actions"><button class="btn primary" onclick="A.poRates('${p.id}')">Save rates and close</button></div></div>`}
 /* ---------- stock ---------- */
 function stockSite(){const u=me();return u.role==='store'?u.site:(tmp.stockSite||'KAL')}
 function stockView(){
@@ -821,11 +993,12 @@ function vendorRows(){const q=(tmp.vq||'').toLowerCase();return S.vendors.filter
 
 /* ---------- reports ---------- */
 function reportsView(){
-  const tab=tmp.rt||'site',pos=S.pos;
+  const tab=tmp.rt||'site',pos=S.pos.filter(p=>inDates('rep',p.createdAt));
   const g={};
   pos.forEach(p=>p.lines.forEach(l=>{const v=l.qty*l.rate*(1+l.gst/100);const k=tab==='site'?site(p.site).name:tab==='cat'?p.cat:l.name;g[k]=(g[k]||0)+v}));
   const rows=Object.entries(g).sort((a,b)=>b[1]-a[1]),max=rows[0]?.[1]||1,total=rows.reduce((s,x)=>s+x[1],0);
   return `<div class="head"><div><h1>${t('reports')}</h1><p class="muted">Value of purchase orders issued, including GST</p></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));max-width:520px">${dateBar('rep',null,'render()','PO date from')}</div>
   <div class="seg" style="max-width:420px">${[['site','By project'],['cat','By category'],['item','By item']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tmp.rt='${k}';render()">${l}</button>`).join('')}</div>
   <div class="box">${rows.map(([k,v])=>`<div class="barrow"><span>${esc(k)}</span><div class="bar" style="width:${(v/max*100).toFixed(1)}%"></div><span class="num">${rs(v)}</span></div>`).join('')||'<p class="muted">No purchase orders yet.</p>'}
   <div class="barrow" style="border:0;font-weight:600"><span>Total</span><span></span><span class="num">${rs(total)}</span></div></div>`;
@@ -834,13 +1007,15 @@ function reportsView(){
 /* ---------- activity log, outbox ---------- */
 function auditView(){const q=(tmp.aq||'').toLowerCase();
   return `<div class="head"><div><h1>${t('audit')}</h1><p class="muted">Every action, with who did it and when</p></div></div>
-  <label>Search<input value="${esc(tmp.aq||'')}" oninput="tmp.aq=this.value;document.getElementById('al').innerHTML=auditRows()" placeholder="Person, number or action"></label>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><label>Search<input value="${esc(tmp.aq||'')}" oninput="tmp.aq=this.value;document.getElementById('al').innerHTML=auditRows()" placeholder="Person, number or action"></label>
+  ${dateBar('audit',[['new','Newest first'],['old','Oldest first']],"document.getElementById('al').innerHTML=auditRows()")}</div>
   <ul class="timeline" id="al">${auditRows()}</ul>`}
-function auditRows(){const q=(tmp.aq||'').toLowerCase();return S.audit.filter(a=>!q||(uname(a.by)+a.text+a.ref).toLowerCase().includes(q)).slice(0,200).map(a=>`<li><span class="when">${fmtDT(a.at)}</span><span><b>${esc(uname(a.by))}</b> ${esc(a.text)} ${a.ref?`<span class="mono muted">${a.ref}</span>`:''}</span></li>`).join('')}
+function auditRows(){const q=(tmp.aq||'').toLowerCase();return S.audit.filter(a=>(!q||(uname(a.by)+a.text+a.ref).toLowerCase().includes(q))&&inDates('audit',a.at)).sort((a,b)=>byTime('audit',a.at,b.at)).slice(0,300).map(a=>`<li><span class="when">${fmtDT(a.at)}</span><span><b>${esc(uname(a.by))}</b> ${esc(a.text)} ${a.ref?`<span class="mono muted">${a.ref}</span>`:''}</span></li>`).join('')}
 function outboxView(){
   return `<div class="head"><div><h1>${t('outbox')}</h1><p class="muted">Messages the website will send on WhatsApp once AiSensy is connected</p></div></div>
   <p class="note info">Nothing here has been sent. This list shows what would go out: reminders after 4 hours, urgent nudges, quote requests to vendors and PO updates.</p>
-  <div class="list">${S.outbox.map(m=>`<div class="row static"><div class="main"><div class="small muted">To ${esc(m.to)} · ${fmtDT(m.at)}</div>${esc(m.text)}</div><span class="chip ${m.kind==='Urgent nudge'?'soon':'info'}">${esc(m.kind)}</span></div>`).join('')||'<p class="empty">No messages yet.</p>'}</div>`;
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${dateBar('outbox',[['new','Newest first'],['old','Oldest first']],'render()')}</div>
+  <div class="list">${S.outbox.filter(m=>inDates('outbox',m.at)).sort((a,b)=>byTime('outbox',a.at,b.at)).map(m=>`<div class="row static"><div class="main"><div class="small muted">To ${esc(m.to)} · ${fmtDT(m.at)}</div>${esc(m.text)}</div><span class="chip ${m.kind==='Urgent nudge'?'soon':'info'}">${esc(m.kind)}</span></div>`).join('')||'<p class="empty">No messages yet.</p>'}</div>`;
 }
 
 /* ---------- settings (approvers) ---------- */
@@ -873,6 +1048,80 @@ function settingsView(){
 
 /* ---------- actions ---------- */
 const A={};
+/* ---------- 3 (12 Dec 2026): site purchases ----------
+   Bought directly at the site, without a PO, up to ₹10,000 per purchase. The storekeeper records the items, the shop and a bill photo.
+   Approved afterwards by Ajay (Ravi first for Kaveri Agro). On final approval the items go into stock and the Tally queue. */
+const SP_LIMIT=10000;
+const SP_STAGE={ravi_ok:'With Ravi',ajay_ok:'With Ajay',approved:'Approved',declined:'Declined'};
+const spOwner=x=>x.stage==='ravi_ok'?'ravi':x.stage==='ajay_ok'?'ajay':null;
+const canActSP=x=>{const o=spOwner(x),u=me();return !!o&&!!u&&u.role==='trio'&&actingFor(u.id).includes(o)};
+const visibleSP=()=>{const u=me();return (S.sp||[]).filter(x=>u.role!=='store'||x.site===u.site)};
+function spPill(x){return `<span class="chip ${x.stage==='approved'?'ok':x.stage==='declined'?'bad':'info'}">${SP_STAGE[x.stage]||x.stage}</span>`}
+function spRow(x){return `<button class="row" onclick="A.go('spx','${x.id}')"><div class="main"><div><span class="mono">${esc(x.no)}</span> <span class="muted">· ${esc(site(x.site)?.name||x.site)}</span></div><div class="small muted">${esc(x.vendor)} · ${x.items.length} item${x.items.length>1?'s':''} · ${esc(x.items.slice(0,2).map(i=>i.name).join(', '))}${x.items.length>2?' +'+(x.items.length-2):''} · ${fmtD(x.billDate?new Date(x.billDate+'T12:00').getTime():x.at)}</div></div><div class="side"><span class="small num">${rs(x.amount)}</span>${spPill(x)}${spOwner(x)?`<span class="small muted">${t('withWho')} ${esc(uname(spOwner(x)))}</span>`:''}</div></button>`}
+function spList(){const f=lf.sp;return visibleSP().filter(x=>(!f.st||(f.st==='open'?!!spOwner(x):x.stage===f.st))&&inDates('sp',x.at)).sort((a,b)=>f.sort==='amt'?b.amount-a.amount:byTime('sp',a.at,b.at))}
+function spView(){const u=me(),f=lf.sp,l=spList();
+  return `<div class="head"><div><h1>${t('sp')}</h1><p class="muted">Material bought directly at the site, without a PO. Up to ${rs(SP_LIMIT)} per purchase, approved afterwards.</p></div>${u.role==='store'?`<button class="btn primary" onclick="A.go('spn')">+ ${t('spNew')}</button>`:''}</div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><label>Show<select onchange="lf.sp.st=this.value;render()"><option value="">All</option><option value="open" ${f.st==='open'?'selected':''}>Waiting for approval</option><option value="approved" ${f.st==='approved'?'selected':''}>Approved</option><option value="declined" ${f.st==='declined'?'selected':''}>Declined</option></select></label>
+  ${dateBar('sp',[['new','Newest first'],['old','Oldest first'],['amt','Highest amount first']],'render()','Recorded from')}</div>
+  <div class="list">${l.map(spRow).join('')||'<p class="empty">No site purchases yet.</p>'}</div>`}
+function spBlank(){return {name:'',qty:'',unit:'',cat:'',amount:''}}
+function spNewView(){const u=me();if(u.role!=='store')return '<p class="muted">Only storekeepers record site purchases.</p>';
+  const d=tmp.spd=tmp.spd||{vendor:'',phone:'',billNo:'',billDate:new Date().toISOString().slice(0,10),why:'',bill:'',items:[spBlank()]},sc=u.site,tot=d.items.reduce((a,i)=>a+(+i.amount||0),0);
+  return `<div class="head"><div><button class="linkbtn small" onclick="A.go('sp')">← ${t('sp')}</button><h1 style="margin-top:4px">${t('spNew')}</h1><p class="muted">${esc(site(sc).name)} · up to ${rs(SP_LIMIT)} per purchase, including GST. ${site(sc).type==='mfg'?'Ravi and then Ajay approve it.':'Ajay approves it.'}</p></div></div>
+  <div class="box"><div class="grid"><label>${t('shop')}<input value="${esc(d.vendor)}" oninput="tmp.spd.vendor=this.value" placeholder="e.g. Shree Hardware"></label><label>Shop phone (optional)<input value="${esc(d.phone)}" inputmode="tel" oninput="tmp.spd.phone=this.value"></label>
+   <label>Bill number<input value="${esc(d.billNo)}" oninput="tmp.spd.billNo=this.value"></label><label>Bill date<input type="date" value="${d.billDate}" onchange="tmp.spd.billDate=this.value"></label>
+   <label class="span2">${t('spWhy')}<input value="${esc(d.why)}" oninput="tmp.spd.why=this.value" placeholder="e.g. Pump broke down, needed the same day"></label></div></div>
+  ${d.items.map((it,i)=>`<div class="box"><div class="boxh"><h3>Item ${i+1}</h3>${d.items.length>1?`<button class="linkbtn small" onclick="A.spDel(${i})">${t('remove')}</button>`:''}</div><div class="grid">
+   <label class="span2">${t('item')}<input value="${esc(it.name)}" list="splist" oninput="A.spSet(${i},'name',this.value)" onchange="A.spFill(${i},this.value)"></label>
+   <label>${t('qty')}<input type="number" inputmode="decimal" min="0" step="any" value="${esc(it.qty)}" oninput="A.spSet(${i},'qty',this.value)"></label>
+   <label>${t('unit')}<select id="spu_${i}" onchange="A.spSet(${i},'unit',this.value)"><option value="">Choose</option>${[...S.units,...S.unitsPending].map(x=>`<option ${x===it.unit?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+   <label>${t('category')}<select id="spc_${i}" onchange="A.spSet(${i},'cat',this.value)"><option value="">Choose</option>${catsFor(sc).map(c=>`<option ${c===it.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+   <label>${t('spAmt')}<input type="number" inputmode="decimal" min="0" step="any" value="${esc(it.amount)}" oninput="A.spSet(${i},'amount',this.value);A.spTot()"></label></div></div>`).join('')}
+  <datalist id="splist">${masterFor(sc).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
+  <div class="actions"><button class="btn" onclick="A.spAdd()">+ ${t('addItem')}</button></div>
+  <div class="box"><h3>${t('spBill')}</h3><div class="actions"><label class="btn primary" for="spcam">${t('slipCam')}</label><input id="spcam" class="vh" type="file" accept="image/*" capture="environment" onchange="A.spBill(this)"><label class="btn" for="spup">Choose photo</label><input id="spup" class="vh" type="file" accept="image/*" onchange="A.spBill(this)"></div>${d.bill?`<img src="${d.bill}" alt="Bill photo" style="max-width:260px;border:1px solid var(--line);border-radius:8px">`:'<p class="small muted">Required. Take a clear photo of the shop bill.</p>'}</div>
+  <p id="sptot" class="${tot>SP_LIMIT?'err':''}"><b>Total: ${rs(tot)}</b> ${tot>SP_LIMIT?`· above the ${rs(SP_LIMIT)} limit. Raise a requisition instead.`:''}</p>
+  <div class="actions"><span style="flex:1"></span><button class="btn primary" onclick="A.spSubmit()">${t('spSend')}</button></div><p class="err" id="sperr"></p>`}
+function spDetail(x){if(!x)return '<p>Not found.</p>';const u=me(),o=spOwner(x);
+  const tl=[...(x.remarks||[]).map(m=>({at:m.at,by:m.by,text:`${m.kind}: ${m.text}`})),...S.audit.filter(a=>a.ref===x.no)].sort((a,b)=>b.at-a.at);
+  return `<div class="head"><div><button class="linkbtn small" onclick="A.go('sp')">← ${t('sp')}</button><h1 class="mono" style="font-size:1.3rem;margin-top:4px">${esc(x.no)}</h1><p class="muted">${esc(site(x.site).name)} · recorded by ${esc(uname(x.by))} on ${fmtDT(x.at)}</p></div><div class="actions">${spPill(x)}</div></div>
+  ${o?`<p class="small">${t('withWho')}: <b>${esc(uname(o))}</b>${delegateOf(o)?` (handed to ${esc(uname(delegateOf(o)))})`:''}</p>`:''}
+  <div class="box"><div class="grid"><div><span class="small muted">Bought from</span><div><b>${esc(x.vendor)}</b>${x.phone?` · <span class="mono">${esc(x.phone)}</span>`:''}</div></div><div><span class="small muted">Bill</span><div>${esc(x.billNo||'no number')} · ${x.billDate?fmtD(new Date(x.billDate+'T12:00').getTime()):''}</div></div>
+   ${x.why?`<div class="span2"><span class="small muted">Why it was bought at the site</span><div>${esc(x.why)}</div></div>`:''}</div></div>
+  <div class="tw"><table><thead><tr><th>#</th><th>Item</th><th class="num">Qty</th><th>Category</th><th class="num">Amount incl. GST</th></tr></thead><tbody>${x.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(it.name)}</td><td class="num">${nf(it.qty)} ${esc(it.unit)}</td><td>${esc(it.cat)}</td><td class="num">${rs(it.amount)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">Total</td><td class="num">${rs(x.amount)}</td></tr></tfoot></table></div>
+  <section class="sec"><h2>Bill photo</h2>${x.bill?`<a href="${x.bill}" target="_blank" rel="noopener"><img src="${x.bill}" alt="Bill photo" style="max-width:100%;width:420px;border:1px solid var(--line);border-radius:8px"></a>`:'<p class="small muted">Loading…</p>'}</section>
+  ${x.stage==='approved'?`<p class="note good">Approved. ${x.items.length} item${x.items.length>1?'s':''} added to stock at ${esc(site(x.site).name)}. Tally: ${x.tally?'posted':'waiting for the Tally connector'}.</p>`:''}
+  ${canActSP(x)?`<section class="sec decide">${o!==u.id?`<p class="note info">You are acting on behalf of ${esc(uname(o))}.</p>`:''}<div class="actions"><button class="btn primary approve" onclick="A.spOk('${x.id}')">Approve</button><button class="btn" onclick="A.spNo('${x.id}')">Decline</button></div></section>`:''}
+  <section class="sec"><h2>Remarks and history</h2><ul class="timeline">${tl.map(m=>`<li><span class="when">${fmtDT(m.at)}</span><span><b>${esc(uname(m.by))}</b> ${esc(m.text)}</span></li>`).join('')}</ul></section>`}
+A.spSet=(i,k,v)=>{tmp.spd.items[i][k]=v};
+A.spTot=()=>{const tot=tmp.spd.items.reduce((a,i)=>a+(+i.amount||0),0),e=document.getElementById('sptot');if(e){e.className=tot>SP_LIMIT?'err':'';e.innerHTML=`<b>Total: ${rs(tot)}</b> ${tot>SP_LIMIT?`· above the ${rs(SP_LIMIT)} limit. Raise a requisition instead.`:''}`}};
+A.spFill=(i,v)=>{const it=tmp.spd.items[i],sc=me().site,m=masterFor(sc).find(x=>x.name.toLowerCase()===v.trim().toLowerCase()),g=m?null:guessCat(v,sc);
+  if(m){it.unit=it.unit||m.unit;it.cat=it.cat||m.cat}else if(g&&!it.cat)it.cat=g.cat;const u=document.getElementById('spu_'+i),c=document.getElementById('spc_'+i);if(u)u.value=it.unit;if(c)c.value=it.cat};
+A.spAdd=()=>{tmp.spd.items.push(spBlank());render()};
+A.spDel=i=>{tmp.spd.items.splice(i,1);render()};
+A.spBill=async input=>{const f=input.files?.[0];input.value='';if(!f)return;try{const x=await shrinkImg(f,1600,.8);tmp.spd.bill=x.url;render()}catch(e){toast('That file is not a picture we can read.')}};
+A.spSubmit=()=>{const d=tmp.spd,u=me(),e=document.getElementById('sperr'),bad=m=>{e.textContent=m};if(!d||u.role!=='store')return;
+  const its=d.items.filter(i=>String(i.name).trim()||+i.qty||+i.amount);
+  if(!d.vendor.trim())return bad('Write the shop or vendor name.');
+  if(!its.length)return bad('Add at least one item.');
+  if(its.some(i=>!String(i.name).trim()||!(+i.qty>0)||!i.unit||!i.cat||!(+i.amount>0)))return bad('Every item needs a name, quantity, unit, category and amount.');
+  const tot=its.reduce((a,i)=>a+ +i.amount,0);if(tot>SP_LIMIT)return bad(`The total ${rs(tot)} is above the ${rs(SP_LIMIT)} limit. Raise a requisition instead.`);
+  if(!d.bill)return bad('Add a photo of the bill.');
+  const sc=u.site,x={id:uid(),no:'New SP '+uid().slice(0,4).toUpperCase(),site:sc,by:S.me,at:now(),stage:site(sc).type==='mfg'?'ravi_ok':'ajay_ok',vendor:d.vendor.trim(),phone:d.phone.trim(),billNo:d.billNo.trim(),billDate:d.billDate,why:d.why.trim(),
+    items:its.map(i=>({name:toEn(String(i.name).trim()),qty:+i.qty,unit:i.unit,cat:i.cat,amount:Math.round(+i.amount*100)/100})),amount:Math.round(tot*100)/100,bill:d.bill,remarks:[]};
+  (S.sp=S.sp||[]).push(x);log(`Recorded site purchase of ${rs(x.amount)} from ${x.vendor}`,x.no);
+  send(targets(spOwner(x),sc),`Site purchase ${x.no} (${site(sc).name}): ${rs(x.amount)} from ${x.vendor}, bought without a PO. Please approve.`,'Site purchase');
+  tmp.spd=null;A.go('spx',x.id);toast('Site purchase sent for approval')};
+A.spOk=id=>{const x=(S.sp||[]).find(y=>y.id===id);if(!x||!canActSP(x))return toast('Not your step');const by=spOwner(x),bh=by!==S.me?' on behalf of '+uname(by):'';
+  if(x.stage==='ravi_ok'){x.stage='ajay_ok';log('Approved site purchase (Ravi)'+bh,x.no);send(targets('ajay'),`Site purchase ${x.no} (${site(x.site).name}): ${rs(x.amount)} from ${x.vendor}. Ravi approved; please approve.`,'Site purchase');render();return toast('Approved and passed to Ajay')}
+  x.stage='approved';x.approvedAt=now();x.approvedBy=S.me;
+  x.items.forEach(it=>stockAdd(x.site,it.name,it.unit,+it.qty,'Received',S.me,'Site purchase '+x.no,it.cat));
+  S.tally.unshift({id:uid(),at:now(),po:x.no,vendor:x.vendor,text:'Site purchase '+x.items.map(i=>`${nf(i.qty)} ${i.unit} ${i.name}`).join(', '),status:'Waiting for Tally connector'});
+  log('Approved site purchase'+bh+'. Items added to stock and queued for Tally.',x.no);send(targets('store',x.site),`Site purchase ${x.no} approved by ${uname(S.me)}.`,'Site purchase');render();toast('Approved. Added to stock and the Tally queue.')};
+A.spNo=id=>modal(`<h2>Decline site purchase</h2><label>Reason for the storekeeper<textarea id="spno"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn danger" onclick="A.doSpNo('${id}')">Decline</button></div>`);
+A.doSpNo=id=>{const x=(S.sp||[]).find(y=>y.id===id),n=val('spno').trim();if(!x||!canActSP(x))return A.close();if(!n)return toast('Give a reason');
+  x.stage='declined';x.remarks=[...(x.remarks||[]),{at:now(),by:S.me,kind:'Declined',text:n}];log('Declined site purchase: '+n,x.no);send(targets('store',x.site),`Site purchase ${x.no} was declined by ${uname(S.me)}: ${n}`,'Site purchase');A.close();render();toast('Declined')};
+
 A.go=(v,id)=>{if(tmp.edit&&!(v==='req'&&id===tmp.edit.rid))tmp.edit=null;view={v,id:id||null};if(v!=='newreq')tmp.slipMsg=null;if(v==='newreq'&&!draft&&me()?.role==='store')draft=newDraft();A.close();render();window.scrollTo(0,0)};
 A.itemsList=()=>{const rows=itemRows(),a=document.getElementById('itlist'),c=document.getElementById('itcount');if(a)a.innerHTML=itemsTableHtml(rows);if(c)c.textContent=rows.length+' shown'};
 const ITEM_F={name:'Name',cat:'Category',unit:'Unit',subUnit:'Sub-unit',brand:'Brand'};
@@ -918,9 +1167,44 @@ A.projSend=(sc,cat)=>{if(!Live.isBuyer())return;const list=projSendable(sc,cat);
     else{r.catState={...(r.catState||{}),[cat]:'final'};log(`Sent quote comparison to Raunak for ${cat} (combined view). Still with procurement: ${open.filter(c=>c!==cat).join(', ')}`,r.no)}});
   send(targets('raunak'),`${site(sc).name}: please confirm vendors for ${cat} in ${list.map(r=>r.no).join(', ')}.`,'Comparison');
   render();toast(`${cat} sent to Raunak for ${list.length} requisition${list.length>1?'s':''}`)};
+const paSplit=id=>{const i=id.indexOf('|');return [id.slice(0,i),id.slice(i+1)]};
+A.paAward=(id,key,vid)=>{const [sc,c]=paSplit(id);const l=paLines(projAt(sc,c,'final'),c).find(x=>x.key===key);if(!l)return;
+  l.parts.forEach(p=>{const q=paQuote(p.r,c,vid,p.it);if(q){p.r.award=p.r.award||{};p.r.award[p.it.id]=q.id}});save();render()};
+A.paQty=(rid,iid,v)=>{const r=R(rid),it=r?.items.find(x=>x.id===iid),q=+v;if(!it||!actsRaunak())return;if(!(q>0)){toast('Quantity must be more than 0');return render()}
+  if(q===+it.qty)return;const old=it.qty;it.qty=q;it.changes=[...(it.changes||[]),`${uname(S.me)} changed qty ${nf(old)} → ${nf(q)} ${it.unit}`];
+  log(`Quantity of ${it.name} changed from ${nf(old)} to ${nf(q)} ${it.unit} (combined approval)`,r.no);send(targets('store',r.site),`${r.no}: ${it.name} quantity changed to ${nf(q)} ${it.unit} by ${uname(S.me)}.`,'Item change');render()};
+A.projConfirm=id=>{const [sc,c]=paSplit(id),reqs=projAt(sc,c,'final');if(!actsRaunak()||!reqs.length)return toast('Not your step');
+  const miss=[];reqs.forEach(r=>miss.push(...fillAward(r,pendItems(r).filter(i=>i.cat===c))));if(miss.length)return toast('No quote yet for: '+[...new Set(miss)].join(', '));
+  const by=S.me==='raunak'?'':' on behalf of Raunak';
+  reqs.forEach(r=>{const its=pendItems(r).filter(i=>i.cat===c),others=[...new Set(pendItems(r).map(i=>i.cat))].filter(x=>x!==c);r.awardBy=S.me;
+    if(r.stage==='final'&&!others.length){r.pmDecides=false;r.catState={};advance(r)}
+    else{if(r.stage==='final'){r.stage='quotes';r.stageSince=now();r.catState={};others.forEach(x=>r.catState[x]='final')}r.catState={...r.catState,[c]:'issue'}}
+    log(`Confirmed vendors for ${c}${by} (combined approval with ${reqs.filter(x=>x!==r).map(x=>x.no.split('/').pop()).join(', ')||'no other requisition'}): `+its.map(it=>`${it.name} → ${V(awardOf(r,it).vendorId).name}`).join('; '),r.no)});
+  send(targets('pm'),`${site(sc).name}: vendors confirmed for ${c} in ${reqs.map(r=>r.no).join(', ')}. Please issue the combined PO.`,'Vendors confirmed');
+  A.go('reqs');toast(`Vendors confirmed for ${c} in ${reqs.length} requisition${reqs.length>1?'s':''}. The procurement manager will issue the combined PO.`)};
+A.projMore=id=>{tmp.pm2=id;const [,c]=paSplit(id);modal(`<h2>Ask for more quotes · ${esc(c)}</h2><label>Note for the procurement manager<textarea id="cmq" placeholder="e.g. Get one more quote with Polycab"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doProjMore()">Send back to procurement</button></div>`)};
+A.doProjMore=()=>{const id=tmp.pm2,[sc,c]=paSplit(id),n=val('cmq').trim();if(!n)return toast('Add a short note');const reqs=projAt(sc,c,'final');
+  reqs.forEach(r=>{if(r.stage==='final'){const others=[...new Set(pendItems(r).map(i=>i.cat))].filter(x=>x!==c);r.stage='quotes';r.stageSince=now();r.catState={};others.forEach(x=>r.catState[x]='final')}else{const cs={...r.catState};delete cs[c];r.catState=cs}
+    r.remarks.push({at:now(),by:S.me,kind:'More quotes',text:`${c}: ${n}`});log(`Asked for more quotes for ${c} (combined)`,r.no)});
+  send(targets('pm'),`${site(sc).name}: more quotes needed for ${c} (${reqs.map(r=>r.no).join(', ')}). ${n}`,'More quotes');A.close();A.go('reqs')};
+/* One PO per vendor covering every requisition of the project in this category. */
+A.projIssue=id=>{const [sc,c]=paSplit(id),reqs=projAt(sc,c,'issue'),s=site(sc);if(!Live.isBuyer()||!reqs.length)return toast('Not your step');
+  const company=document.getElementById('pa_co')?.value||reqs[0].company||s.companies[0]||'';
+  const miss=[];reqs.forEach(r=>miss.push(...fillAward(r,pendItems(r).filter(i=>i.cat===c))));if(miss.length)return toast('No quote yet for: '+[...new Set(miss)].join(', '));
+  const groups={};reqs.forEach(r=>pendItems(r).filter(i=>i.cat===c).forEach(it=>{const q=awardOf(r,it);(groups[q.vendorId]=groups[q.vendorId]||[]).push({r,it,q})}));
+  const made=Object.entries(groups).map(([vid,en])=>{const rs_=[...new Set(en.map(e=>e.r))],p=makePO(rs_[0],vid,en,company);
+    p.reqIds=rs_.map(r=>r.id);p.reqNo=rs_.map((r,i)=>i?r.no.split('/').pop():r.no).join(', ');p.combined=true;p.awardBy=rs_[0].awardBy||'raunak';en.forEach((e,i)=>p.lines[i].reqId=e.r.id);return p});
+  reqs.forEach(r=>{const cs={...(r.catState||{})};delete cs[c];r.catState=cs;
+    if(!pendItems(r).length&&!urgItems(r).length){r.stage='approved';r.stageSince=now();r.catState={};r.urg={}}
+    log(`Issued combined ${made.length>1?made.length+' purchase orders':'purchase order'} for ${c}: ${made.filter(p=>p.reqIds.includes(r.id)).map(p=>p.no).join(', ')}`,r.no)});
+  reqs.flatMap(r=>r.items).forEach(it=>{const pi=S.unitsPending.indexOf(it.unit);if(pi>-1){S.unitsPending.splice(pi,1);S.units.push(it.unit)}});
+  send([...targets('store',sc),...targets('raunak')],`${s.name}: combined PO ${made.map(p=>p.no+' ('+V(p.vendorId).name+')').join(', ')} issued for ${c} (${reqs.map(r=>r.no).join(', ')}).`,'PO issued');
+  made.forEach(p=>send([],`Purchase order ${p.no} from ${p.company}. PDF attached.`,'PO to vendor',now(),`${V(p.vendorId).name} (${V(p.vendorId).phone})`));
+  A.go('po',made[0].id);toast(made.length>1?`${made.length} combined purchase orders issued`:'Combined purchase order issued')};
 A.projEdit=id=>{tmp.edit={rid:id,ask:false,combo:true,items:R(id).items.map(it=>({...it}))};render();document.getElementById('projed')?.scrollIntoView({block:'start'})};
 A.reqMode=m=>{filt.mode=m;render()};A.reqProj=c=>{filt.proj=c;render()};A.reqProjAll=v=>{filt.projAll=v;render()};
 A.listOnly=()=>{document.getElementById('reqlist').innerHTML=reqListHtml()};
+A.poList=()=>{const e=document.getElementById('polist');if(e)e.innerHTML=poListHtml(poList())};
 A.lang=l=>{S.lang=l;Live.setLang(l);render()};
 A.logout=()=>{lg={mode:'pw',otp:null,mob:''};Live.logout()};
 A.lgMode=m=>{lg.mob=val('lg_mob');lg.mode=m;render()};
@@ -1215,7 +1499,7 @@ A.useNames=()=>{(tmp.nameSug||[]).forEach((x,k)=>{if(!document.getElementById('n
     if(x.ex){it.fromList=true;it.unit=it.unit||x.ex.unit;it.cat=it.cat||x.ex.cat}});
   tmp.nameSug=null;A.close();A.submit()};
 function notifyStage(r){send(targets(ownerOf(r),r.site),`${r.no} from ${site(r.site).name} is waiting for you (${STAGE[r.stage].label}). Needed by ${fmtD(r.deadline)}.`,'New task')}
-function advance(r){const f=flowFor(r.site),i=f.indexOf(r.stage);r.stage=f[i+1];r.stageSince=now();if(r.stage==='quotes'&&Live.isBuyer()&&refreshContractQuotes(r))log('Rate contract prices added automatically',r.no);notifyStage(r)}
+function advance(r){const f=flowFor(r.site),i=f.indexOf(r.stage);r.stage=f[i+1];r.stageSince=now();if(r.stage==='final')r.urg={};if(r.stage==='quotes'&&Live.isBuyer()&&refreshContractQuotes(r))log('Rate contract prices added automatically',r.no);notifyStage(r)}
 function behalfTxt(r){const o=ownerOf(r);return o!=='pm'&&o!=='store'&&o!==S.me?` on behalf of ${uname(o)}`:''}
 A.approve=id=>{if(tmp.edit?.rid===id)return toast('Save or cancel your item changes first');const r=R(id);log(`Approved (${STAGE[r.stage].label})${behalfTxt(r)}`,r.no);advance(r);render();toast('Approved and passed on')};
 A.toFinal=id=>{const r=R(id),cats=[...new Set(pendItems(r).map(i=>i.cat))],open=cats.filter(c=>!['final','issue'].includes(catSt(r,c)));
@@ -1241,11 +1525,72 @@ A.issueCat=(id,c)=>{const r=R(id),s=site(r.site);if(catSt(r,c)!=='issue'||!Live.
   const groups={};its.forEach(it=>{const q=awardOf(r,it);(groups[q.vendorId]=groups[q.vendorId]||[]).push({it,q})});
   const made=Object.entries(groups).map(([vid,en])=>makePO(r,vid,en,company));
   its.forEach(it=>{const pi=S.unitsPending.indexOf(it.unit);if(pi>-1){S.unitsPending.splice(pi,1);S.units.push(it.unit)}S.catHistory[s.type+'|'+it.name.toLowerCase()]=it.cat});
-  const cs={...r.catState};delete cs[c];r.catState=cs;
+  const cs={...r.catState};delete cs[c];r.catState=cs;finishIfDone(r);
   log(`Issued ${made.length>1?made.length+' purchase orders':'purchase order'} for ${c}: ${made.map(p=>p.no).join(', ')}`,r.no);
   send([...targets('store',r.site),...targets('raunak')],`${r.no}: PO ${made.map(p=>p.no+' ('+V(p.vendorId).name+')').join(', ')} issued for ${c}.`,'PO issued');
   made.forEach(p=>send([],`Purchase order ${p.no} from ${p.company}. PDF attached.`,'PO to vendor',now(),`${V(p.vendorId).name} (${V(p.vendorId).phone})`));
   render();toast(`PO issued for ${c}`)};
+/* 4, 5, 7: items no vendor quoted */
+function addNQ(r,it,kind,vid,rate,gst,brand){const qs=(r.quotes[it.cat]=r.quotes[it.cat]||[]);let q=qs.find(x=>x.noQuote===kind&&x.vendorId===vid&&+x.gst===+gst);
+  if(q)q.rates={...q.rates,[it.id]:rate};else{q={id:uid(),vendorId:vid,brand:brand||it.brand||'As requested',gst:+gst||0,rates:{[it.id]:rate},at:now(),noQuote:kind,by:S.me};qs.push(q)}return q}
+const nqPairs=pairs=>(pairs||[]).map(([rid,iid])=>{const r=R(rid),it=r?.items.find(i=>i.id===iid);return r&&it?{r,it}:null}).filter(Boolean);
+A.nqLast=pairs=>{if(!actsRaunak())return toast('Only Raunak can choose this');let n=0;
+  nqPairs(pairs).forEach(({r,it})=>{if(quotedAny(r,it)||orderedIds(r).has(it.id))return;const last=lastRate(it.name,r.site,r.id);if(!last||!V(last.vendorId))return;
+    const q=addNQ(r,it,'last',last.vendorId,last.rate,last.gst,last.brand);r.award=r.award||{};r.award[it.id]=q.id;n++;
+    log(`Not quoted by any vendor: ${it.name} to be ordered at the last order rate ${rsd(last.rate)} from ${V(last.vendorId).name}${S.me==='raunak'?'':' (on behalf of Raunak)'}`,r.no)});
+  render();toast(n?'Last order rate chosen':'Nothing to change')};
+A.nqManual=pairs=>{const ps=nqPairs(pairs);if(!ps.length)return;tmp.nq=pairs;const it=ps[0].it,qty=ps.reduce((a,x)=>a+ +x.it.qty,0),last=lastRate(it.name,ps[0].r.site,ps[0].r.id),boss=actsRaunak();
+  modal(`<h2>Order without a quote</h2><p class="small muted">${esc(it.name)} · ${nf(qty)} ${esc(it.unit)}${ps.length>1?` (${ps.length} requisitions)`:''}. ${boss?'No vendor quoted this item. Give the vendor and the rate to order at.':'No vendor quoted this item. Raunak must approve ordering it without a quote: it goes to him with the comparison.'}</p>
+  <label>Vendor<select id="nq_v"><option value="">Choose vendor</option>${S.vendors.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<option value="${v.id}" ${last&&last.vendorId===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
+  <div class="grid"><label>Rate per ${esc(it.unit)}, before GST<input id="nq_r" type="number" inputmode="decimal" min="0" step="any" value="${last?last.rate:''}"></label><label>GST %<select id="nq_g">${[0,5,12,18,28].map(g=>`<option ${g===(last?last.gst:18)?'selected':''}>${g}</option>`).join('')}</select></label></div>
+  <label>Brand (optional)<input id="nq_b" value="${esc(it.brand||'')}"></label>${last?`<p class="small muted">Last order: ${rsd(last.rate)} from ${esc(last.vendor)} on ${fmtD(last.at)}.</p>`:''}
+  <p class="err" id="nq_err"></p><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doNqManual()">${boss?'Order at this rate':'Send for Raunak\'s approval'}</button></div>`)};
+A.doNqManual=()=>{const ps=nqPairs(tmp.nq),vid=val('nq_v'),rate=+val('nq_r'),gst=+val('nq_g'),brand=val('nq_b').trim(),boss=actsRaunak(),e=document.getElementById('nq_err');
+  if(!vid){e.textContent='Choose the vendor.';return}if(!(rate>0)){e.textContent='Enter the rate.';return}
+  if(!boss&&!(me().role==='pm'||Live.isBuyer()))return toast('Not allowed');
+  ps.forEach(({r,it})=>{if(quotedAny(r,it)||orderedIds(r).has(it.id))return;const q=addNQ(r,it,'manual',vid,rate,gst,brand);
+    if(boss){r.award=r.award||{};r.award[it.id]=q.id}
+    log(`${boss?'Ordered without a quote'+(S.me==='raunak'?'':' (on behalf of Raunak)'):'Asked Raunak to approve ordering without a quote'}: ${it.name} at ${rsd(rate)} + GST ${gst}% from ${V(vid).name}`,r.no)});
+  tmp.nq=null;A.close();render();toast(boss?'Saved. Confirm the vendors to finish.':'Saved. Send this category to Raunak for his approval.')};
+A.lastOrder=(rid,iid)=>{const r=R(rid),it=r?.items.find(i=>i.id===iid),last=it&&lastRate(it.name,r.site,r.id),v=last&&V(last.vendorId);if(!v)return toast('No past order with a known vendor for this item');
+  const cos=site(r.site).companies||[];
+  modal(`<h2>Order at the last order rate</h2><p>${esc(it.name)}: <b>${nf(it.qty)} ${esc(it.unit)}</b> from <b>${esc(v.name)}</b> at <b>${rsd(last.rate)}</b> per ${esc(it.unit)} + GST ${last.gst}%.</p><p class="small muted">Last ordered on ${fmtD(last.at)} (${esc(last.po)}). No vendor quoted this item, so you may order it at the last order rate without Raunak's approval. The PO is issued now and Raunak is informed.</p>
+  ${cos.length>1?`<label>Bill to company<select id="lo_co">${cos.map(c=>`<option ${c===(r.company||cos[0])?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}
+  <div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doLastOrder('${rid}','${iid}')">Issue PO now</button></div>`)};
+A.doLastOrder=(rid,iid)=>{const r=R(rid),it=r?.items.find(i=>i.id===iid),last=it&&lastRate(it.name,r.site,r.id),v=last&&V(last.vendorId);
+  if(!v||me().role!=='pm'&&!Live.isBuyer())return A.close();if(r.stage!=='quotes'||orderedIds(r).has(iid)||quotedAny(r,it)){A.close();return toast('This item cannot be ordered this way now')}
+  const company=document.getElementById('lo_co')?.value||r.company||site(r.site).companies[0]||'';
+  const p=makePO(r,v.id,[{it,q:{id:'last',vendorId:v.id,brand:last.brand||it.brand||'',gst:last.gst,rates:{[it.id]:last.rate},noQuote:'last'}}],company);p.awardBy='pm';p.lastRate=true;
+  const pi=S.unitsPending.indexOf(it.unit);if(pi>-1){S.unitsPending.splice(pi,1);S.units.push(it.unit)}
+  log(`Ordered ${it.name} at the last order rate ${rsd(last.rate)} from ${v.name}, no vendor quoted it: ${p.no}`,r.no);
+  send(targets('raunak'),`For your information: ${r.no} (${site(r.site).name}): ${it.name} ${nf(it.qty)} ${it.unit} ordered by the procurement manager at the last order rate ${rsd(last.rate)} from ${v.name} (${p.no}). No vendor had quoted it.`,'Last rate order');
+  send(targets('store',r.site),`${r.no}: PO ${p.no} (${v.name}) issued for ${it.name}.`,'PO issued');
+  send([],`Purchase order ${p.no} from ${p.company}. PDF attached.`,'PO to vendor',now(),`${v.name} (${v.phone})`);
+  finishIfDone(r);A.close();render();toast('PO issued at the last order rate')};
+A.urgTick=(rid,iid,on)=>{tmp.vu=tmp.vu||{};tmp.vu[rid+'|'+iid]=on;render()};
+A.urgSend=(sc,cat)=>{if(me().role!=='pm'&&!Live.isBuyer())return;const done=[];
+  Object.keys(tmp.vu||{}).filter(k=>tmp.vu[k]).forEach(k=>{const [rid,iid]=k.split('|'),r=R(rid),it=r?.items.find(i=>i.id===iid);if(!r||r.site!==sc||!it||it.cat!==cat||!urgOK(r,it))return;
+    r.urg={...(r.urg||{}),[iid]:'final'};delete tmp.vu[k];done.push({r,it});log(`Very urgent: sent ${it.name} to Raunak ahead of the rest of ${cat}`,r.no)});
+  if(!done.length)return toast('Tick an item that has a quote');
+  send(targets('raunak'),`VERY URGENT, ${site(sc).name}: please confirm the vendor for ${done.map(x=>x.it.name+' ('+x.r.no+')').join(', ')}. Sent ahead of the rest of ${cat}.`,'Very urgent');
+  render();toast(`${done.length} very urgent item${done.length>1?'s':''} sent to Raunak`)};
+A.urgOk=id=>{const r=R(id),its=urgItems(r,'final');if(!its.length||!actsRaunak())return toast('Not your step');const miss=fillAward(r,its);if(miss.length)return toast('No quote yet for: '+miss.join(', '));
+  r.urg={...r.urg};its.forEach(it=>r.urg[it.id]='issue');
+  log(`Confirmed vendor for very urgent ${its.map(it=>`${it.name} → ${V(awardOf(r,it).vendorId).name}`).join('; ')}${S.me==='raunak'?'':' (on behalf of Raunak)'}`,r.no);
+  send(targets('pm'),`VERY URGENT, ${r.no}: vendor confirmed for ${its.map(i=>i.name).join(', ')}. Please issue the PO now.`,'Very urgent');render();toast('Vendor confirmed. The procurement manager issues the PO.')};
+A.urgMore=id=>{tmp.um=id;modal(`<h2>Ask for more quotes · very urgent</h2><label>Note for the procurement manager<textarea id="umq" placeholder="e.g. Get one more quote today"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doUrgMore()">Send back to procurement</button></div>`)};
+A.doUrgMore=()=>{const r=R(tmp.um),n=val('umq').trim();if(!r||!actsRaunak())return A.close();if(!n)return toast('Add a short note');const its=urgItems(r,'final');
+  r.urg={...r.urg};its.forEach(it=>delete r.urg[it.id]);r.remarks.push({at:now(),by:S.me,kind:'More quotes',text:`${its.map(i=>i.name).join(', ')}: ${n}`});log(`Asked for more quotes for very urgent ${its.map(i=>i.name).join(', ')}`,r.no);
+  send(targets('pm'),`${r.no}: more quotes needed for ${its.map(i=>i.name).join(', ')}. ${n}`,'More quotes');A.close();render()};
+A.urgIssue=id=>{const r=R(id),s=site(r.site),its=urgItems(r,'issue');if(!its.length||!Live.isBuyer())return toast('Not your step');const miss=fillAward(r,its);if(miss.length)return toast('No quote yet for: '+miss.join(', '));
+  const company=document.getElementById('ug_co')?.value||r.company||s.companies[0]||'';
+  const groups={};its.forEach(it=>{const q=awardOf(r,it);(groups[q.vendorId]=groups[q.vendorId]||[]).push({it,q})});
+  const made=Object.entries(groups).map(([vid,en])=>makePO(r,vid,en,company));made.forEach(p=>p.awardBy='raunak');
+  its.forEach(it=>{const pi=S.unitsPending.indexOf(it.unit);if(pi>-1){S.unitsPending.splice(pi,1);S.units.push(it.unit)}});
+  log(`Issued very urgent ${made.length>1?made.length+' purchase orders':'purchase order'}: ${made.map(p=>p.no).join(', ')}`,r.no);finishIfDone(r);
+  send([...targets('store',r.site),...targets('raunak')],`${r.no}: very urgent PO ${made.map(p=>p.no+' ('+V(p.vendorId).name+')').join(', ')} issued for ${its.map(i=>i.name).join(', ')}.`,'PO issued');
+  made.forEach(p=>send([],`Purchase order ${p.no} from ${p.company}. PDF attached.`,'PO to vendor',now(),`${V(p.vendorId).name} (${V(p.vendorId).phone})`));
+  A.go('po',made[0].id);toast('Very urgent PO issued')};
 A.award=(rid,iid,qid)=>{const r=R(rid);r.award=r.award||{};r.award[iid]=qid;save();render()};
 function fillAward(r,its){r.award=r.award||{};const miss=[];(its||pendItems(r)).forEach(it=>{const q=awardOf(r,it);if(q)r.award[it.id]=q.id;else miss.push(it.name)});return miss}
 A.confirmVendors=id=>{if(tmp.edit?.rid===id)return toast('Save or cancel your item changes first');const r=R(id),miss=fillAward(r);if(miss.length)return toast('No quote yet for: '+miss.join(', ')+'. Ask for more quotes first.');
@@ -1361,7 +1706,7 @@ ${c.text?'Text of this part:\n'+c.text.slice(0,50000):'(read the image)'}`,c.img
 const SMALL_LIMIT=10000;
 function smallCheck(r){const why=[];let total=0;
   if(catsWith(r,'final').length||catsWith(r,'issue').length)return {ok:false,why:['part of this requisition is already with Raunak'],total:0};
-  pendItems(r).forEach(it=>{const q=lowestQ(r,it);if(!q){why.push(`${it.name} has no quote yet`);return}
+  pendItems(r).forEach(it=>{const q=lowestQ(r,it);if(!q){why.push(`${it.name} has no quote yet`);return}if(q.noQuote){why.push(`${it.name} has no vendor quote, so Raunak approves it`);return}
     const x=+q.rates[it.id];total+=x*it.qty*(1+(+q.gst||0)/100);const l=lastRate(it.name,r.site,r.id);
     if(!l)why.push(`${it.name} has never been ordered before`);else if(x>l.rate+1e-9)why.push(`${it.name} is dearer than last time (${rsd(x)} vs ${rsd(l.rate)})`)});
   if(total>SMALL_LIMIT)why.unshift(`order value is ${rs(total)}, above ${rs(SMALL_LIMIT)}`);
@@ -1398,7 +1743,7 @@ A.addQuote=(rid,k)=>{const r=R(rid),cat=catsOf(r)[k],its=r.items.filter(i=>i.cat
   <div id="q_st" hidden></div>
   <label>Vendor<select id="q_v">${S.vendors.map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select></label>
   <div class="grid"><label>Brand offered<input id="q_b" placeholder="e.g. Havells"></label><label>GST %<select id="q_g">${[0,5,12,18,28].map(g=>`<option ${g===18?'selected':''}>${g}</option>`).join('')}</select></label></div>
-  ${its.map(it=>`<label>${esc(it.name)} · ${nf(it.qty)} ${esc(it.unit)}<input id="q_${it.id}" type="number" inputmode="decimal" step="any" placeholder="Rate per ${esc(it.unit)}, before GST"></label><div class="qmatch" id="qm_${it.id}" hidden></div>`).join('')}
+  ${its.map(it=>`<label>${esc(it.name)} · ${nf(it.qty)} ${esc(it.unit)}<input id="q_${it.id}" type="number" inputmode="decimal" step="any" placeholder="Rate per ${esc(it.unit)}, before GST. Leave blank if not quoted"></label><div class="qmatch" id="qm_${it.id}" hidden></div>`).join('')}
   <p class="err" id="q_err"></p><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.saveQuote('${rid}',${k})">Save quote</button></div>`)};
 
 /* reading a vendor quotation (PDF / photo) with Claude */
@@ -1500,7 +1845,9 @@ A.qMatchEdit=id=>drawMatch(id,'check');
 A.qLine=(itemId,k)=>{tmp.qmap[itemId]=k;tmp.qconfirmed=tmp.qconfirmed||{};tmp.qconfirmed[itemId]=k>=0;const l=tmp.qlines[k];const el=document.getElementById('q_'+itemId);
   if(l){if(l.rate)el.value=Math.round(l.rate*100)/100;else el.value='';el.classList.add('filled');drawMatch(itemId,'ok')}else{el.value='';el.classList.remove('filled');drawMatch(itemId,'none')}};
 A.saveQuote=(rid,k)=>{const r=R(rid),cat=catsOf(r)[k],its=r.items.filter(i=>i.cat===cat),rates={};
-  for(const it of its){const x=+val('q_'+it.id);if(!(x>0)){document.getElementById('q_err').textContent='Enter a rate for every item.';return}rates[it.id]=x}
+  for(const it of its){const raw=val('q_'+it.id).trim(),x=+raw;if(raw===''||x===0)continue;if(!(x>0)){document.getElementById('q_err').textContent='Rates must be numbers above zero.';return}rates[it.id]=x}
+  /* 11 Dec 2026: a vendor may quote only some items. Blank items stay "not quoted". */
+  if(!Object.keys(rates).length){document.getElementById('q_err').textContent='Enter at least one rate. Leave blank the items this vendor did not quote.';return}
   let vid=val('q_v');
   if(vid==='__new'){const nv=tmp.newVendor;vid=uid();S.vendors.push({id:vid,name:nv.name,contact:'',phone:nv.phone,email:'',gstin:nv.gstin,city:'',cats:cat});log('Added vendor '+nv.name+' from a quotation')}
   let learnt=0;S.aliases=S.aliases||{};
@@ -1509,7 +1856,7 @@ A.saveQuote=(rid,k)=>{const r=R(rid),cat=catsOf(r)[k],its=r.items.filter(i=>i.ca
   if(learnt)logR(`Remembered ${learnt} item name match${learnt>1?'es':''} for ${V(vid).name}`,r);
   const q={id:uid(),vendorId:vid,brand:val('q_b').trim()||'As requested',gst:+val('q_g'),rates,at:now(),files:tmp.qfiles||[]};
   if(r.combinedOf){/* one quote for a combined sheet: the same rate goes to each requisition's share */
-    const per={};its.forEach(it=>it.from.forEach(f=>{(per[f.rid]=per[f.rid]||{})[f.iid]=rates[it.id]}));
+    const per={};its.forEach(it=>{if(rates[it.id])it.from.forEach(f=>{(per[f.rid]=per[f.rid]||{})[f.iid]=rates[it.id]})});
     Object.entries(per).forEach(([id,rt])=>{const x=S.reqs.find(q2=>q2.id===id);if(!x)return;(x.quotes[cat]=x.quotes[cat]||[]).push({...q,id:uid(),rates:rt,combined:r.no});
       log(`Added quote from ${V(vid).name} for ${cat} (from the combined sheet ${r.no})${q.files.length?' (from '+q.files.join(', ')+')':''}`,x.no)});
     tmp.qbusy=null;tmp.pr=null;A.close();render();return toast(`Quote saved in ${Object.keys(per).length} requisition${Object.keys(per).length>1?'s':''}`)}
@@ -1691,8 +2038,8 @@ A.doReceipt=id=>{const p=P(id),got=p.lines.map((l,i)=>+val('rc_'+i)||0);
   const txt=got.map((x,i)=>x?`${nf(x)} ${p.lines[i].unit} ${p.lines[i].name}`:'').filter(Boolean).join(', ');
   S.tally.unshift({id:uid(),at:now(),po:p.no,vendor:V(p.vendorId).name,text:'Receipt '+txt,status:'Waiting for Tally connector'});
   log(`Recorded receipt of ${txt}${ch?' (challan '+ch+')':''}`,p.no);
-  if(p.lines.every(l=>l.received>=l.qty))p.status='done';
-  A.close();render();toast(p.status==='done'?'All material received. PO complete.':'Receipt saved. PO stays open for the rest.')};
+  const full=autoClose(p);
+  A.close();render();toast(full?'All material received. The PO is closed automatically.':'Receipt saved. PO stays open for the rest.')};
 A.qtyAsk=id=>{const p=P(id);modal(`<h2>Request quantity change</h2><p class="small muted">Goes straight to the procurement manager. Up to 10% they can approve alone. More than 10% also needs ${p.site==='KAL'?'Ravi':'Ajay'}.</p>
   <label>Item<select id="qc_l">${p.lines.map((l,i)=>`<option value="${i}">${esc(l.name)} (now ${nf(l.qty)} ${esc(l.unit)})</option>`).join('')}</select></label>
   <label>New quantity<input id="qc_q" type="number" inputmode="decimal" step="any"></label><label>Reason<textarea id="qc_r"></textarea></label><p class="err" id="qc_err"></p>
@@ -1704,10 +2051,17 @@ A.doQty=id=>{const p=P(id),i=+val('qc_l'),to=+val('qc_q'),l=p.lines[i],why=val('
   const pct=Math.round((to-l.qty)/l.qty*1000)/10;
   S.qty.push({id:uid(),poId:id,line:i,from:l.qty,to,pct,reason:why,by:S.me,at:now(),status:'pm',trio:site(p.site).type==='mfg'?'ravi':'ajay'});
   log(`Asked to change ${l.name} from ${nf(l.qty)} to ${nf(to)} (${pct}%)`,p.no);send(targets('pm'),`${p.no}: quantity change request for ${l.name}, ${nf(l.qty)} to ${nf(to)} (${pct}%).`,'Quantity change');A.close();render();toast('Sent to procurement manager')};
-function applyQty(q){const p=P(q.poId),l=p.lines[q.line];l.qty=q.to;const r=R(p.reqId);const it=r?.items.find(x=>x.id===l.itemId);if(it)it.qty=q.to;q.status='approved';if(p.lines.every(x=>x.received>=x.qty))p.status='done';log(`Quantity change approved: ${l.name} now ${nf(q.to)} ${l.unit}`,p.no);send(targets('store',p.site),`${p.no}: ${l.name} quantity changed to ${nf(q.to)} ${l.unit}.`,'Quantity change')}
+function applyQty(q){const p=P(q.poId),l=p.lines[q.line];l.qty=q.to;const r=R(p.reqId);const it=r?.items.find(x=>x.id===l.itemId);if(it)it.qty=q.to;q.status='approved';autoClose(p);log(`Quantity change approved: ${l.name} now ${nf(q.to)} ${l.unit}`,p.no);send(targets('store',p.site),`${p.no}: ${l.name} quantity changed to ${nf(q.to)} ${l.unit}.`,'Quantity change')}
 A.qcOk=id=>{const q=S.qty.find(x=>x.id===id),p=P(q.poId);if(q.status==='pm'){if(Math.abs(q.pct)<=10){applyQty(q);toast('Approved')}else{q.status='trio';log(`Procurement manager agreed to quantity change; sent to ${uname(q.trio)} (over 10%)`,p.no);send(targets(q.trio),`${p.no}: quantity change of ${q.pct}% needs your approval.`,'Quantity change');toast('Over 10%, sent to '+uname(q.trio))}}else{applyQty(q);toast('Approved')}render()};
 A.qcNo=id=>{const q=S.qty.find(x=>x.id===id);q.status='declined';log('Declined quantity change',P(q.poId).no);render();toast('Declined')};
 A.closeSelf=id=>modal(`<h2>Close the rest as not required</h2><p class="small muted">Whatever is still pending on this PO will not be delivered.</p><label>Reason<textarea id="cl"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doCloseSelf('${id}')">Close PO</button></div>`);
+A.poRates=id=>{const p=P(id);if(!p||!(me().role==='pm'||Live.isBuyer()))return;const ls=p.lines.map((l,i)=>({l,i})).filter(x=>!(+x.l.rate>0)),e=document.getElementById('pr_err');
+  const vals=ls.map(({i})=>({r:+val('pr_r_'+i),g:+val('pr_g_'+i)}));if(vals.some(v=>!(v.r>0))){e.textContent='Enter a rate for every item.';return}if(vals.some(v=>!(v.g>=0&&v.g<=28))){e.textContent='GST must be between 0 and 28.';return}
+  ls.forEach(({l},k)=>{l.rate=vals[k].r;l.gst=vals[k].g});p.rateMissing=false;p.ratesDue=false;
+  log('Added rates: '+ls.map(({l})=>`${l.name} ${rsd(l.rate)} + GST ${l.gst}%`).join('; '),p.no);
+  if(p.status==='open'&&fullyRec(p))autoClose(p);
+  if(p.status!=='open')(p.reqIds||[p.reqId]).map(R).filter(Boolean).forEach(r=>{if(r.stage==='approved'&&posOf(r).every(x=>x.status!=='open'&&!missingRates(x))){r.stage='closed';r.stageSince=now();log('Requisition closed: all material received and every PO has rates',r.no)}});
+  render();toast(p.status==='open'?'Rates saved':'Rates saved. The PO is closed.')};
 A.doCloseSelf=id=>{const p=P(id),n=val('cl').trim()||'Not required';p.status='closed';p.closeNote=`Closed by ${uname(S.me)}: ${n}`;log('Closed PO: '+n,p.no);A.close();render();toast('PO closed')};
 A.closeAsk=id=>modal(`<h2>Request to close this PO</h2><p class="small muted">The storekeeper must okay it before it closes.</p><label>Reason<textarea id="cl"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doCloseAsk('${id}')">Send to storekeeper</button></div>`);
 A.doCloseAsk=id=>{const p=P(id),n=val('cl').trim();if(!n)return toast('Give a reason');p.closeReq={by:S.me,reason:n,status:'pending',at:now()};log('Asked storekeeper to okay closing: '+n,p.no);send(targets('store',p.site),`${uname(S.me)} wants to close ${p.no}: ${n}. Please okay or keep it open.`,'PO close');A.close();render();toast('Sent to storekeeper')};

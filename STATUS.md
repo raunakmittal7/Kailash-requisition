@@ -29,6 +29,16 @@ Update, 3 Dec 2026 evening (no database change; restore point before it: commit 
   with the PM for the other categories. When the last categories are quoted, the normal flow (Raunak confirms, PM issues POs) closes it.
 - Items that already have a PO cannot be edited; quantity changes go through the PO.
 
+Weekly update, 12 Dec 2026 (database: run weekly-update-2026-12-12.sql = migrations 004 + 005 first; restore point before it: commit 09ebda3):
+- Combined approval per category per project for Raunak, and one combined PO per vendor for all those requisitions.
+- Site purchases: storekeeper records items bought at the site (up to Rs 10,000, bill photo); Ajay approves (Ravi first for Kaveri Agro); then stock and Tally queue.
+- Items no vendor quoted: Raunak can use the last order rate or order without a quote; the PM can order at the last order rate without approval,
+  or ask Raunak to approve an order without a quote. Vendor quotes may cover only some items.
+- Very urgent single item: PM ticks it in the combined view and sends just that item to Raunak; its PO is issued on its own.
+- PM can still add quotes after Raunak lets the PM decide. POs close by themselves when everything is received.
+- A PO issued without rates (ordered directly) stays open after delivery until the procurement manager adds the rates; then the PO and the requisition close.
+- Date filter and sort on Requisitions, Purchase orders, Site purchases, Activity log, WhatsApp outbox and Reports.
+
 Not on yet: WhatsApp messages (AiSensy) and WhatsApp OTP login, PO PDF download, Tally sync,
 Talma billing company, storekeeper logins for Jaigaon and Talma.
 

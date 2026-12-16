@@ -104,6 +104,8 @@
       qty_requests: () => fetchAll('qty_requests', 'created_at'),
       // added by update 003; optional so the site still opens before that SQL is run
       change_requests: () => fetchAll('change_requests', 'created_at', { optional: true }),
+      // added by update 005 (12 Dec 2026); optional so the site still opens before that SQL is run
+      site_purchases: () => fetchAll('site_purchases', 'created_at', { optional: true }),
       activity: () => fetchAll('activity', 'id', { desc: true, max: 3000 })
     };
     if (office) Object.assign(jobs, {
@@ -141,7 +143,7 @@
       cats: { re: [], mfg: [] }, units: [], unitsPending: [], areas: {}, items: [],
       areaCounts: set.areaCounts || {}, areaDismissed: set.areaDismissed || [], terms: set.terms || [], catHistory: set.catHistory || {},
       vendors: [], aliases: {}, rateLists: [], contractMap: {}, deleg: {}, _delegIds: {},
-      reqs: [], pos: [], qty: [], chg: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}
+      reqs: [], pos: [], qty: [], chg: [], sp: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}
     };
     rebuildCompanies(S2);
     (T.categories || []).forEach(c => { if (S2.cats[c.kind] && !S2.cats[c.kind].includes(c.name)) S2.cats[c.kind].push(c.name); });
@@ -199,12 +201,17 @@
       }));
       const receipts = Object.values(groups).sort((a, b) => a.at - b.at);
       const coName = cos.find(c => c.id === p.company)?.name;
-      S2.pos.push({ closeReq: null, closeNote: '', cat: '', ...x, id: p.id, no: p.number, reqId: p.req, reqNo: r?.no || '', site: r?.site || x.site || '', vendorId: p.vendor, company: coName || x.company || '', status: p.status, createdAt: ts(p.created_at), lines, receipts });
+      S2.pos.push({ closeReq: null, closeNote: '', cat: '', ...x, id: p.id, no: p.number, reqId: p.req, reqNo: (x.reqIds || []).length > 1 ? x.reqIds.map((id, i) => { const n = reqById[id]?.no || ''; return i ? n.split('/').pop() : n; }).join(', ') : (r?.no || ''), site: r?.site || x.site || '', vendorId: p.vendor, company: coName || x.company || '', status: p.status, createdAt: ts(p.created_at), lines, receipts });
     });
     S2.pos.forEach(p => p.receipts.forEach(rc => S2.tally.unshift({ id: rc.gid, at: rc.at, po: p.no, vendor: S2.vendors.find(v => v.id === p.vendorId)?.name || '', text: 'Receipt ' + rc.lines.map((q, i) => q ? `${q} ${p.lines[i].unit} ${p.lines[i].name}` : '').filter(Boolean).join(', '), status: rc.synced ? 'Posted to Tally' : 'Waiting for Tally connector' })));
     S2.tally.sort((a, b) => b.at - a.at);
     S2.chg = (T.change_requests || []).map(c => ({ ...c.extra, id: c.id, reqId: c.req, status: c.status, at: c.extra?.at || ts(c.created_at), by: c.extra?.by || key(c.created_by) }));
     S2.qty = (T.qty_requests || []).map(q => ({ ...q.extra, id: q.id, poId: q.po, status: q.status, at: q.extra?.at || ts(q.created_at), by: q.extra?.by || key(q.created_by) }));
+
+    // site purchases (bought at the site without a PO, approved afterwards)
+    S2.sp = (T.site_purchases || []).map(x => ({ remarks: [], items: [], phone: '', billNo: '', billDate: '', why: '', ...x.extra, id: x.id, no: x.number, site: x.site, by: key(x.created_by), at: ts(x.created_at), vendor: x.vendor_name, amount: +x.amount, stage: x.stage, billPath: x.bill_path || '', bill: x.bill_path ? photoUrl[x.bill_path] || '' : '', tally: !!x.tally_synced }));
+    S2.sp.filter(x => x.stage === 'approved').forEach(x => S2.tally.push({ id: x.id, at: x.approvedAt || x.at, po: x.no, vendor: x.vendor, text: 'Site purchase ' + x.items.map(i => `${i.qty} ${i.unit} ${i.name}`).join(', '), status: x.tally ? 'Posted to Tally' : 'Waiting for Tally connector' }));
+    S2.tally.sort((a, b) => b.at - a.at);
 
     // stock
     const KIND = { opening: 'Opening stock', in: 'Received', issue: 'Issued', return: 'Returned' };
@@ -259,7 +266,8 @@
     { t: 'stock_items', key: ['id'], rows: S => S.stock.map(s => ({ id: s.id, site: s.site, name: s.name, unit: nn(s.unit), barcode: nn(s.barcode), extra: omit(s, ['id', 'site', 'name', 'unit', 'barcode', 'qty']) })) },
     { t: 'stock_moves', key: ['id'], mode: 'insert', rows: S => S.moves.map(m => ({ id: m.id, site: m.site, stock_item: m.itemId, qty: Math.abs(+m.qty), kind: { 'Opening stock': 'opening', Received: 'in', Issued: 'issue', Returned: 'return' }[m.kind] || 'in', extra: { label: m.kind, note: m.note || '', at: m.at } })) },
     { t: 'qty_requests', key: ['id'], insertOnly: ['po'], rows: S => S.qty.map(q => ({ id: q.id, po: q.poId, status: q.status, extra: omit(q, ['id', 'poId', 'status']) })) },
-    { t: 'change_requests', key: ['id'], insertOnly: ['req'], rows: S => (S.chg || []).filter(c => S.reqs.some(r => r.id === c.reqId)).map(c => ({ id: c.id, req: c.reqId, status: c.status, extra: omit(c, ['id', 'reqId', 'status']) })) }
+    { t: 'change_requests', key: ['id'], insertOnly: ['req'], rows: S => (S.chg || []).filter(c => S.reqs.some(r => r.id === c.reqId)).map(c => ({ id: c.id, req: c.reqId, status: c.status, extra: omit(c, ['id', 'reqId', 'status']) })) },
+    { t: 'site_purchases', key: ['id'], insertOnly: ['number', 'site', 'created_by'], returning: 'id,number', rows: S => (S.sp || []).map(x => ({ id: x.id, number: x.no, site: x.site, created_by: uuidOf(x.by), vendor_name: x.vendor, amount: +x.amount, stage: x.stage, bill_path: nn(x.billPath), extra: omit(x, ['id', 'no', 'site', 'by', 'at', 'vendor', 'amount', 'stage', 'bill', 'billPath', 'tally', '_upl']) })) }
   ];
   const kOf = (spec, row) => spec.key.map(c => row[c]).join('\u0001');
   function snapshot(S2) {
@@ -279,6 +287,14 @@
   Live.flush = () => new Promise(res => { waiters.push(res); schedule(); });
 
   async function uploadPhotos() {
+    for (const x of S.sp || []) {
+      if (!x.bill || !x.bill.startsWith('data:') || x._upl === x.bill) continue;
+      const path = `${x.site}/photos/bill-${x.id}-${Date.now()}.jpg`;
+      const blob = await (await fetch(x.bill)).blob();
+      const { error } = await sb.storage.from('files').upload(path, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      x._upl = x.bill; x.billPath = path; photoUrl[path] = x.bill;
+    }
     for (const r of S.reqs) for (const it of r.items) {
       if (!it.photo || !it.photo.startsWith('data:') || it._upl === it.photo) continue;
       const path = `${r.site}/photos/${it.id}-${Date.now()}.jpg`;
@@ -395,6 +411,15 @@
       if (r.createdBy === S.me) toast('Sent. Number ' + d.number);
       return true;
     }
+    if (table === 'site_purchases') {
+      const x = (S.sp || []).find(y => y.id === d.id); if (!x || x.no === d.number) return false;
+      const old = x.no; x.no = d.number;
+      S.audit.forEach(a => { a.text = a.text.split(old).join(d.number); if (a.ref === old) a.ref = d.number; });
+      pendAct.forEach(a => { a.what = a.what.split(old).join(d.number); if (a.ref === old) a.ref = d.number; });
+      pendOut.forEach(m => { m.text = m.text.split(old).join(d.number); });
+      S.tally.forEach(t => { if (t.po === old) t.po = d.number; });
+      return true;
+    }
     if (table === 'purchase_orders') {
       const p = S.pos.find(x => x.id === d.id); if (!p || p.no === d.number) return false;
       const old = p.no; p.no = d.number;
@@ -475,12 +500,13 @@
   Live.setLang = l => { try { localStorage.setItem('kg-lang', l); } catch (e) {} };
 
   async function signPhotos() {
-    const need = [...new Set(S.reqs.flatMap(r => r.items.map(i => i.photoPath)).filter(p => p && !photoUrl[p]))];
+    const need = [...new Set([...S.reqs.flatMap(r => r.items.map(i => i.photoPath)), ...(S.sp || []).map(x => x.billPath)].filter(p => p && !photoUrl[p]))];
     if (!need.length) return false;
     const { data, error } = await sb.storage.from('files').createSignedUrls(need, 6 * 3600);
     if (error || !data) return false;
     data.forEach(d => { if (d.signedUrl) photoUrl[d.path] = d.signedUrl; });
     S.reqs.forEach(r => r.items.forEach(i => { if (i.photoPath && photoUrl[i.photoPath] && !i.photo?.startsWith('data:')) i.photo = photoUrl[i.photoPath]; }));
+    (S.sp || []).forEach(x => { if (x.billPath && photoUrl[x.billPath] && !x.bill?.startsWith('data:')) x.bill = photoUrl[x.billPath]; });
     return true;
   }
 
@@ -521,7 +547,7 @@
 
   /* ---------- logging in and out ---------- */
   function emptyS() {
-    return { v: 4, me: null, lang: localLang(), users: [], sites: [], _cos: [], cats: { re: [], mfg: [] }, units: [], unitsPending: [], areas: {}, items: [], areaCounts: {}, areaDismissed: [], terms: [], catHistory: {}, vendors: [], aliases: {}, rateLists: [], contractMap: {}, deleg: {}, _delegIds: {}, reqs: [], pos: [], qty: [], chg: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}, counters: {} };
+    return { v: 4, me: null, lang: localLang(), users: [], sites: [], _cos: [], cats: { re: [], mfg: [] }, units: [], unitsPending: [], areas: {}, items: [], areaCounts: {}, areaDismissed: [], terms: [], catHistory: {}, vendors: [], aliases: {}, rateLists: [], contractMap: {}, deleg: {}, _delegIds: {}, reqs: [], pos: [], qty: [], chg: [], sp: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}, counters: {} };
   }
   Live.emptyS = emptyS;
 

@@ -137,6 +137,26 @@ async function raise(p, items) {
   await pm.evaluate(id => A.urgIssue(id), r4); await settle(pm);
   ok((await q("select count(*)::int n from po_lines where line=$1", [r4i['Hammer drill']]))[0].n === 1 && (await stage(r4)).stage === 'quotes', 'PO issued for the hammer drill; drill bit still with PM');
 
+  // 16 Dec: "Order without quote" with the rate left blank; PM adds the rate after delivery, then the requisition closes
+  await pm.evaluate(([id, iid, vid]) => { A.nqManual([[id, iid]]); document.getElementById('nq_v').value = vid; document.getElementById('nq_r').value = ''; }, [r4, r4i['Drill bit 8 mm'], v1]);
+  await shot(pm, '10-order-without-quote-blank-rate');
+  await pm.evaluate(() => A.doNqManual()); await settle(pm);
+  ok(!(await pm.evaluate(() => document.getElementById('nq_err')?.textContent || '')), 'blank rate accepted');
+  await pm.evaluate(id => A.toFinal(id), r4); await settle(pm);
+  ok((await stage(r4)).stage === 'final', 'drill bit sent to Raunak without a rate');
+  await fresh(rk); await rk.evaluate(id => A.go('req', id), r4);
+  ok(/Rate after delivery/.test(await txt(rk)), 'Raunak sees "Rate after delivery"');
+  await shot(rk, '11-raunak-rate-after-delivery');
+  await rk.evaluate(id => A.confirmVendors(id), r4); await settle(rk);
+  ok((await stage(r4)).stage === 'issue', 'Raunak approved ordering without a rate');
+  await fresh(pm); await pm.evaluate(id => A.issuePOs(id), r4); await settle(pm);
+  const bpo = (await q("select p.id, p.extra, l.rate::float rate from purchase_orders p join po_lines l on l.po=p.id where l.line=$1", [r4i['Drill bit 8 mm']]))[0];
+  ok(bpo && bpo.rate === 0 && bpo.extra.rateMissing === true, 'PO issued with no rate: ' + JSON.stringify(bpo));
+  await fresh(sj); await sj.evaluate(id => { A.receipt(id); A.doReceipt(id); }, bpo.id); await settle(sj);
+  ok((await q('select status from purchase_orders where id=$1', [bpo.id]))[0].status === 'open', 'stays open after delivery until rate added');
+  await fresh(pm); await pm.evaluate(id => { A.go('po', id); document.querySelector('[id^=pr_r_]').value = 45; A.poRates(id); }, bpo.id); await settle(pm);
+  ok((await q('select status from purchase_orders where id=$1', [bpo.id]))[0].status === 'closed', 'PO closed after rate added');
+
   // 9: Raunak lets the PM decide; the PM can still add quotes
   const r2 = await raise(sj, [{ name: 'PVC pipe 4 inch', qty: 20, unit: 'pcs', cat: 'Plumbing and sanitary' }]);
   await fresh(ajay); await ajay.evaluate(id => A.approve(id), r2); await settle(ajay);

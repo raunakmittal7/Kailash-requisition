@@ -396,7 +396,10 @@ const urgSt=(r,id)=>(r.urg||{})[id]||'';
 const pendItems=r=>{const o=orderedIds(r);return r.items.filter(i=>!o.has(i.id)&&!urgSt(r,i.id))};
 const urgItems=(r,st)=>{const o=orderedIds(r);return r.items.filter(i=>!o.has(i.id)&&(st?urgSt(r,i.id)===st:!!urgSt(r,i.id)))};
 /* 4, 5, 7 (12 Dec 2026): items no vendor quoted. A quote with noQuote = 'last' (last order rate) or 'manual' (ordered without quote, rate given by hand). */
-const quotedAny=(r,it)=>(r.quotes[it.cat]||[]).some(q=>+q.rates[it.id]>0);
+/* 16 Dec 2026: "Order without quote" may leave the rate blank (q.later[itemId]=1). The PO is issued with rate 0 and
+   the procurement manager adds the rate after the material is received; only then does the requisition close. */
+const hasR=(q,id)=>+q.rates?.[id]>0||!!q.later?.[id];
+const quotedAny=(r,it)=>(r.quotes[it.cat]||[]).some(q=>hasR(q,it.id));
 const NQ_LABEL={last:'Last order rate',manual:'No quote'};
 const actsRaunak=()=>actingFor(S.me).includes('raunak')||me()?.dbRole==='admin';
 const catsWith=(r,st)=>Object.entries(r.catState||{}).filter(([c,v])=>v===st&&r.items.some(i=>i.cat===c)).map(([c])=>c);
@@ -736,10 +739,11 @@ function projActBar(sc,c){const fin=projAt(sc,c,'final'),iss=projAt(sc,c,'issue'
 function paLines(reqs,c){const m=new Map();reqs.forEach(r=>pendItems(r).filter(i=>i.cat===c).forEach(it=>{const k=[it.name.trim().toLowerCase(),it.unit,(it.brand||'').toLowerCase()].join('|');
   const x=m.get(k)||{key:k,name:it.name,unit:it.unit,brand:it.brand||'',qty:0,parts:[]};x.qty+=+it.qty;x.parts.push({r,it});m.set(k,x)}));return [...m.values()]}
 function paVendors(reqs,c){const v=[];reqs.forEach(r=>(r.quotes[c]||[]).forEach(q=>{if(!v.includes(q.vendorId))v.push(q.vendorId)}));return v}
-const paQuote=(r,c,vid,it)=>(r.quotes[c]||[]).find(q=>q.vendorId===vid&&+q.rates[it.id]>0);
+const paQuote=(r,c,vid,it)=>(r.quotes[c]||[]).find(q=>q.vendorId===vid&&hasR(q,it.id));
 function paCell(l,c,vid){const rs_=l.parts.map(p=>{const q=paQuote(p.r,c,vid,p.it);return q?{x:+q.rates[p.it.id],g:+q.gst||0,b:q.brand}:null});
   const have=rs_.filter(Boolean);if(!have.length)return null;const xs=have.map(y=>y.x),lo=Math.min(...xs),hi=Math.max(...xs);
   return {lo,hi,full:have.length===l.parts.length,gst:have[0].g,brand:have[0].b,amt:l.parts.reduce((a,p,i)=>a+(rs_[i]?rs_[i].x*p.it.qty:0),0)}}
+const paR=x=>!x.hi?'Rate after delivery':x.lo===x.hi?rsd(x.lo):(x.lo?rsd(x.lo):'After delivery')+' to '+rsd(x.hi);
 function paChosen(l,c){const v=[...new Set(l.parts.map(p=>{const q=awardOf(p.r,p.it);return q?q.vendorId:''}))];return v.length===1?v[0]:''}
 /* What the POs will look like: one per vendor, across all the requisitions. */
 function paPOs(reqs,c){const by={};reqs.forEach(r=>pendItems(r).filter(i=>i.cat===c).forEach(it=>{const q=awardOf(r,it);if(!q)return;
@@ -759,18 +763,18 @@ function pcatView(id){const i=String(id||'').indexOf('|'),sc=id.slice(0,i),c=id.
   reqs.forEach(r=>fillAward(r,pendItems(r).filter(x=>x.cat===c)));
   const tot=vids.map(v=>lines.reduce((a,l)=>{const x=paCell(l,c,v);return a+(x?x.amt*(1+x.gst/100):0)},0)),fullV=vids.map(v=>lines.every(l=>paCell(l,c,v)?.full)),minT=Math.min(...tot.filter((x,j)=>fullV[j]));
   const table=`<div class="tw pa-wide"><table class="cmp"><thead><tr><th>Item</th><th class="num">Total qty</th><th class="num">Last order</th>${vids.map(v=>{const q0=reqs.flatMap(r=>r.quotes[c]||[]).find(q=>q.vendorId===v);return `<th class="num">${esc(V(v)?.name)}<small>${esc(q0?.brand||'')} · GST ${q0?.gst??0}%</small></th>`}).join('')}</tr></thead><tbody>
-   ${lines.map(l=>{const last=lastRate(l.name,sc,null),cells=vids.map(v=>paCell(l,c,v)),pos=cells.filter(Boolean).map(x=>x.lo),m=pos.length?Math.min(...pos):0,ch=paChosen(l,c);
+   ${lines.map(l=>{const last=lastRate(l.name,sc,null),cells=vids.map(v=>paCell(l,c,v)),pos=cells.filter(Boolean).map(x=>x.lo).filter(x=>x>0),m=pos.length?Math.min(...pos):0,ch=paChosen(l,c);
     return `<tr><td style="min-width:230px"><b>${esc(l.name)}</b>${l.brand?`<small>${esc(l.brand)}</small>`:''}<div class="pa-from">${l.parts.map(p=>`<div><span class="mono">${p.r.no.split('/').pop()}</span>${p.it.areaType==='specific'&&p.it.areaName?`<span>${esc(p.it.areaName)}</span>`:''}${mode==='final'?`<input type="number" min="0" step="any" aria-label="Quantity for ${esc(p.r.no)}" value="${p.it.qty}" onchange="A.paQty('${p.r.id}','${p.it.id}',this.value)">`:`<span>${nf(p.it.qty)}</span>`}<span>${esc(l.unit)}</span></div>`).join('')}</div></td>
      <td class="num"><b>${nf(l.qty)}</b> ${esc(l.unit)}</td>
      <td class="num">${last?`${rsd(last.rate)}<small>${esc(last.vendor)}</small><small>${fmtD(last.at)}</small>`:'<span class="muted small">No past order</span>'}${paNQ(l,mode,sc)}</td>
-     ${cells.map((x,j)=>{const v=vids[j],aw=ch===v;return `<td class="num ${x&&x.lo===m&&vids.length>1?'best':''} ${aw?'aw':''}">${x?(x.lo===x.hi?rsd(x.lo):rsd(x.lo)+' to '+rsd(x.hi))+`<small>= ${rs(x.amt)}${x.full?'':' (not all requisitions)'}</small>`+rateFlag(x.lo,last):'—'}
+     ${cells.map((x,j)=>{const v=vids[j],aw=ch===v;return `<td class="num ${x&&x.lo===m&&vids.length>1?'best':''} ${aw?'aw':''}">${x?paR(x)+`<small>= ${rs(x.amt)}${x.full?'':' (not all requisitions)'}</small>`+rateFlag(x.lo,last):'—'}
        ${x&&mode==='final'?`<label class="awpick"><input type="radio" name="pa_${esc(l.key)}" ${aw?'checked':''} onchange="A.paAward(${esc(JSON.stringify(id))},${esc(JSON.stringify(l.key))},'${v}')"> Order from here</label>`:aw?'<span class="chip ok">Chosen</span>':''}</td>`}).join('')}</tr>`}).join('')}</tbody>
    <tfoot><tr><td colspan="3">Total incl. GST (all items from this vendor)</td>${tot.map((x,j)=>`<td class="num ${x===minT&&fullV[j]&&vids.length>1?'best':''}">${rs(x)}${x===minT&&fullV[j]&&vids.length>1?'<small>Lowest</small>':fullV[j]?'':'<small>Some items not quoted</small>'}</td>`).join('')}</tr></tfoot></table></div>`;
   const cards=`<div class="pa-cards">${lines.map(l=>{const last=lastRate(l.name,sc,null),ch=paChosen(l,c),cells=vids.map(v=>({v,x:paCell(l,c,v)})).filter(y=>y.x).sort((a,b)=>a.x.lo-b.x.lo);
     return `<div class="pa-card"><div class="t"><span>${esc(l.name)}${l.brand?` <small class="muted" style="font-weight:400">· ${esc(l.brand)}</small>`:''}</span><span class="num">${nf(l.qty)} ${esc(l.unit)}</span></div>
      <div class="pa-from" style="margin:0">${l.parts.map(p=>`<div><span class="mono">${p.r.no.split('/').pop()}</span>${p.it.areaType==='specific'&&p.it.areaName?`<span>${esc(p.it.areaName)}</span>`:''}${mode==='final'?`<input type="number" min="0" step="any" aria-label="Quantity for ${esc(p.r.no)}" value="${p.it.qty}" onchange="A.paQty('${p.r.id}','${p.it.id}',this.value)">`:`<span>${nf(p.it.qty)}</span>`}<span>${esc(l.unit)}</span></div>`).join('')}</div>
      <span class="small muted">Last order: ${last?`${rsd(last.rate)} from ${esc(last.vendor)}, ${fmtD(last.at)}`:'none'}</span>${paNQ(l,mode,sc)}
-     ${cells.map(({v,x},j)=>`<div class="pa-opt ${ch===v?'on':''}"><label>${mode==='final'?`<input type="radio" name="pac_${esc(l.key)}" ${ch===v?'checked':''} onchange="A.paAward(${esc(JSON.stringify(id))},${esc(JSON.stringify(l.key))},'${v}')">`:''}<span>${esc(V(v)?.name)}${j===0&&cells.length>1?'<small>Cheapest</small>':''}${x.full?'':'<small>Not quoted for every requisition</small>'}</span></label><span class="r"><b>${x.lo===x.hi?rsd(x.lo):rsd(x.lo)+' to '+rsd(x.hi)}</b><small>= ${rs(x.amt)} + GST ${x.gst}%</small>${rateFlag(x.lo,last)}</span></div>`).join('')}</div>`}).join('')}</div>`;
+     ${cells.map(({v,x},j)=>`<div class="pa-opt ${ch===v?'on':''}"><label>${mode==='final'?`<input type="radio" name="pac_${esc(l.key)}" ${ch===v?'checked':''} onchange="A.paAward(${esc(JSON.stringify(id))},${esc(JSON.stringify(l.key))},'${v}')">`:''}<span>${esc(V(v)?.name)}${j===0&&cells.length>1?'<small>Cheapest</small>':''}${x.full?'':'<small>Not quoted for every requisition</small>'}</span></label><span class="r"><b>${paR(x)}</b><small>= ${rs(x.amt)} + GST ${x.gst}%</small>${rateFlag(x.lo,last)}</span></div>`).join('')}</div>`}).join('')}</div>`;
   const pos=paPOs(reqs,c),grand=pos.reduce((a,g)=>a+g.v,0),cos=s.companies||[];
   const sum=`<div class="box"><div class="boxh"><h3>${mode==='final'?'Your choice':'Purchase orders to issue'}: ${pos.length} combined PO${pos.length>1?'s':''}</h3><span class="num"><b>${rs(grand)}</b> <span class="small muted">incl. GST</span></span></div>
    <div class="pa-sum">${pos.map(g=>`<div class="pa-po"><div class="t"><span>${esc(V(g.vid)?.name)}</span><span class="num">${rs(g.v)}</span></div><ul>${Object.values(g.lines).map(L=>`<li>${esc(L.name)}: ${nf(L.qty)} ${esc(L.unit)} at ${rsd(L.rate)}</li>`).join('')}</ul><span class="small muted">Covers ${[...g.reqs].map(n=>n.split('/').pop()).join(', ')}</span></div>`).join('')}</div>
@@ -812,8 +816,8 @@ const rsd=x=>'₹'+(+x).toLocaleString('en-IN',Number.isInteger(+x)?{}:{minimumF
 function rateFlag(x,last){if(!x||!last)return '';const pct=(x-last.rate)/last.rate*100;if(Math.abs(pct)<0.5)return '<span class="rflag same">Same as last order</span>';return `<span class="rflag ${pct>0?'up':'down'}">${pct>0?'▲':'▼'} ${Math.abs(pct).toFixed(1)}% vs last ${rsd(last.rate)}</span>`}
 function rateChanges(r){const out=[];r.items.forEach(it=>{const last=lastRate(it.name,r.site,r.id);if(!last)return;(r.quotes[it.cat]||[]).forEach(q=>{const x=+q.rates[it.id];if(x>0){const pct=(x-last.rate)/last.rate*100;if(Math.abs(pct)>=0.5)out.push({it,q,x,last,pct})}})});return out}
 function estimate(r){let sum=0,have=0;r.items.forEach(it=>{const l=lastRate(it.name,r.site,r.id);if(l){sum+=l.rate*it.qty;have++}});return {sum,have,n:r.items.length}}
-function lowestQ(r,it){let b=null;(r.quotes[it.cat]||[]).forEach(q=>{const x=+q.rates[it.id];if(x>0&&(!b||x<+b.rates[it.id]))b=q});return b}
-function awardOf(r,it){const id=r.award?.[it.id];return (r.quotes[it.cat]||[]).find(q=>q.id===id&&+q.rates[it.id]>0)||lowestQ(r,it)}
+function lowestQ(r,it){let b=null;(r.quotes[it.cat]||[]).forEach(q=>{const x=+q.rates[it.id];if(x>0&&(!b||x<+b.rates[it.id]))b=q});return b||(r.quotes[it.cat]||[]).find(q=>hasR(q,it.id))||null}
+function awardOf(r,it){const id=r.award?.[it.id];return (r.quotes[it.cat]||[]).find(q=>q.id===id&&hasR(q,it.id))||lowestQ(r,it)}
 function awardSummary(r){const by={};let total=0;(r.stage==='approved'?r.items:pendItems(r)).forEach(it=>{const q=awardOf(r,it);if(!q)return;const v=+q.rates[it.id]*it.qty*(1+(+q.gst||0)/100);total+=v;const n=V(q.vendorId)?.name||'Vendor';(by[n]=by[n]||{n:0,v:0});by[n].n++;by[n].v+=v});return {by,total}}
 const canChoose=(r,cat)=>(r.stage==='final'&&canAct(r))||(r.stage==='issue'&&r.pmDecides&&me()?.role==='pm')||(!!cat&&r.stage==='quotes'&&catSt(r,cat)==='final'&&actsRaunak());
 function estLine(r){const e=estimate(r);return `<p class="small"><b>Estimated value: ${rs(e.sum)}</b> <span class="muted">before GST, at last order rates. ${e.have===e.n?'All items have a past rate.':`${e.n-e.have} of ${e.n} item${e.n>1?'s':''} ordered for the first time, not included.`}</span></p>`}
@@ -825,7 +829,7 @@ function nqBtns(r,it,who){const last=lastRate(it.name,r.site,r.id),lv=last&&V(la
 function compareTable(r,cat,k,only){
   const u=me(),ordd=orderedIds(r),urgMode=!!only;
   const its=r.items.filter(i=>i.cat===cat&&(only?only.includes(i.id):!(urgSt(r,i.id)&&!ordd.has(i.id)))),qsAll=r.quotes[cat]||[];
-  const qs=only?qsAll.filter(q=>its.some(it=>+q.rates[it.id]>0)):qsAll;
+  const qs=only?qsAll.filter(q=>its.some(it=>hasR(q,it.id))):qsAll;
   const choose=urgMode?(!!its.length&&urgSt(r,its[0].id)==='final'&&actsRaunak()):canChoose(r,cat);
   const pmNQ=!urgMode&&r.stage==='quotes'&&u.role==='pm'&&!['final','issue'].includes(catSt(r,cat));
   const nqCell=it=>ordd.has(it.id)?'<span class="chip ok">PO issued</span>':quotedAny(r,it)?'':choose?nqBtns(r,it,'raunak'):pmNQ?nqBtns(r,it,'pm'):'<span class="chip">Not quoted</span>';
@@ -835,16 +839,16 @@ function compareTable(r,cat,k,only){
     return `<p class="muted small">No quotes yet.</p><div class="tw"><table class="cmp"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Last order</th><th>Without a quote</th></tr></thead><tbody>${its.map(it=>{const last=lastRate(it.name,r.site,r.id);
       return `<tr><td>${esc(it.name)}</td><td class="num">${nf(it.qty)} ${esc(it.unit)}</td><td class="num">${last?`${rsd(last.rate)}<small>${esc(last.vendor)}</small><small>${fmtD(last.at)}</small>`:'<span class="muted small">No past order</span>'}</td><td><div class="nqb">${nqCell(it)}</div></td></tr>`}).join('')}</tbody></table></div>`}
   const showAw=['issue','approved'].includes(r.stage)||choose||catSt(r,cat)==='issue'||(urgMode&&urgSt(r,its[0].id)==='issue')||its.some(i=>ordd.has(i.id)),pmEdit=(r.stage==='quotes'||(r.stage==='issue'&&r.pmDecides))&&u.role==='pm'&&!urgMode;
-  const tot=qs.map(q=>quoteTotal(its,q)),full=qs.map(q=>its.every(it=>+q.rates[it.id]>0||ordd.has(it.id))),fullT=tot.filter((x,j)=>full[j]),min=Math.min(...(fullT.length?fullT:tot));
+  const tot=qs.map(q=>quoteTotal(its,q)),full=qs.map(q=>its.every(it=>hasR(q,it.id)||ordd.has(it.id))),fullT=tot.filter((x,j)=>full[j]&&x>0),min=Math.min(...(fullT.length?fullT:tot.filter(x=>x>0)));
   return `<div class="tw"><table class="cmp"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Last order</th>${qs.map(q=>`<th class="num">${esc(V(q.vendorId)?.name)}<small>${esc(q.brand)} · GST ${q.gst}%${q.files?.length?' · from file':''}</small>${q.contract?'<span class="chip info">Rate contract</span>':''}${q.noQuote?`<span class="chip soon">${NQ_LABEL[q.noQuote]||'No quote'}</span>`:''}</th>`).join('')}<th>Cheapest vendor</th></tr></thead>
   <tbody>${its.map(it=>{const rates=qs.map(q=>+q.rates[it.id]||0),pos=rates.filter(x=>x>0),m=pos.length?Math.min(...pos):0,last=lastRate(it.name,r.site,r.id),aw=awardOf(r,it);
     const cheapest=qs.filter((q,j)=>rates[j]===m&&m>0).map(q=>V(q.vendorId)?.name);
     return `<tr><td>${esc(it.name)}${urgSt(r,it.id)&&!ordd.has(it.id)&&!(r.split||{})[it.id]?' <span class="chip late">Very urgent</span>':''}</td><td class="num">${nf(it.qty)} ${esc(it.unit)}</td>
     <td class="num">${last?`${rsd(last.rate)}<small>${esc(last.vendor)}</small><small>${fmtD(last.at)}</small>`:'<span class="muted small">No past order</span>'}</td>
-    ${rates.map((x,j)=>{const q=qs[j],isAw=aw&&aw.id===q.id;return `<td class="num ${x===m&&x>0&&qs.length>1?'best':''} ${showAw&&isAw?'aw':''}">${x?rsd(x):'—'}${x?`<small>per ${esc(it.unit.replace(/s$/,''))} · = ${rs(x*it.qty)}</small>`:''}${rateFlag(x,last)}
-      ${choose&&x&&!ordd.has(it.id)?`<label class="awpick"><input type="radio" name="aw_${it.id}" ${isAw?'checked':''} onchange="A.award('${r.id}','${it.id}','${q.id}')"> Order from here</label>`:showAw&&isAw?'<span class="chip ok">Chosen</span>':''}</td>`}).join('')}
-    <td>${cheapest.length?`<b>${cheapest.map(esc).join(', ')}</b><small>${rsd(m)} per ${esc(it.unit.replace(/s$/,''))}</small>`:`<div class="nqb">${nqCell(it)}</div>`}</td></tr>`}).join('')}</tbody>
-  <tfoot><tr><td colspan="3">Total incl. GST (all items from this vendor)</td>${tot.map((x,j)=>`<td class="num ${x===min&&full[j]&&qs.length>1?'best':''}">${rs(x)}${x===min&&full[j]&&qs.length>1?'<small>Lowest</small>':full[j]?'':'<small>Some items not quoted</small>'}</td>`).join('')}<td></td></tr>
+    ${rates.map((x,j)=>{const q=qs[j],isAw=aw&&aw.id===q.id,lt=!x&&!!q.later?.[it.id];return `<td class="num ${x===m&&x>0&&qs.length>1?'best':''} ${showAw&&isAw?'aw':''}">${x?rsd(x):lt?'<span class="chip soon">Rate after delivery</span>':'—'}${x?`<small>per ${esc(it.unit.replace(/s$/,''))} · = ${rs(x*it.qty)}</small>`:''}${rateFlag(x,last)}
+      ${choose&&(x||lt)&&!ordd.has(it.id)?`<label class="awpick"><input type="radio" name="aw_${it.id}" ${isAw?'checked':''} onchange="A.award('${r.id}','${it.id}','${q.id}')"> Order from here</label>`:showAw&&isAw?'<span class="chip ok">Chosen</span>':''}</td>`}).join('')}
+    <td>${cheapest.length?`<b>${cheapest.map(esc).join(', ')}</b><small>${rsd(m)} per ${esc(it.unit.replace(/s$/,''))}</small>`:quotedAny(r,it)&&!ordd.has(it.id)?'<span class="chip soon">Rate after delivery</span>':`<div class="nqb">${nqCell(it)}</div>`}</td></tr>`}).join('')}</tbody>
+  <tfoot><tr><td colspan="3">Total incl. GST (all items from this vendor)</td>${tot.map((x,j)=>!x&&qs[j].later?`<td class="num"><span class="chip soon">Rate after delivery</span></td>`:`<td class="num ${x===min&&full[j]&&qs.length>1?'best':''}">${rs(x)}${x===min&&full[j]&&qs.length>1?'<small>Lowest</small>':full[j]?'':'<small>Some items not quoted</small>'}</td>`).join('')}<td></td></tr>
   ${pmEdit?`<tr><td colspan="3"></td>${qs.map(q=>`<td class="num"><button class="linkbtn small" onclick="A.delQuote('${r.id}',${k},'${q.id}')">Remove</button></td>`).join('')}<td></td></tr>`:''}
   </tfoot></table></div>`;
 }
@@ -1533,7 +1537,8 @@ A.issueCat=(id,c)=>{const r=R(id),s=site(r.site);if(catSt(r,c)!=='issue'||!Live.
   render();toast(`PO issued for ${c}`)};
 /* 4, 5, 7: items no vendor quoted */
 function addNQ(r,it,kind,vid,rate,gst,brand){const qs=(r.quotes[it.cat]=r.quotes[it.cat]||[]);let q=qs.find(x=>x.noQuote===kind&&x.vendorId===vid&&+x.gst===+gst);
-  if(q)q.rates={...q.rates,[it.id]:rate};else{q={id:uid(),vendorId:vid,brand:brand||it.brand||'As requested',gst:+gst||0,rates:{[it.id]:rate},at:now(),noQuote:kind,by:S.me};qs.push(q)}return q}
+  if(q)q.rates={...q.rates,[it.id]:rate};else{q={id:uid(),vendorId:vid,brand:brand||it.brand||'As requested',gst:+gst||0,rates:{[it.id]:rate},at:now(),noQuote:kind,by:S.me};qs.push(q)}
+  const lt={...(q.later||{})};if(rate>0)delete lt[it.id];else lt[it.id]=1;if(Object.keys(lt).length)q.later=lt;else delete q.later;return q}
 const nqPairs=pairs=>(pairs||[]).map(([rid,iid])=>{const r=R(rid),it=r?.items.find(i=>i.id===iid);return r&&it?{r,it}:null}).filter(Boolean);
 A.nqLast=pairs=>{if(!actsRaunak())return toast('Only Raunak can choose this');let n=0;
   nqPairs(pairs).forEach(({r,it})=>{if(quotedAny(r,it)||orderedIds(r).has(it.id))return;const last=lastRate(it.name,r.site,r.id);if(!last||!V(last.vendorId))return;
@@ -1543,15 +1548,15 @@ A.nqLast=pairs=>{if(!actsRaunak())return toast('Only Raunak can choose this');le
 A.nqManual=pairs=>{const ps=nqPairs(pairs);if(!ps.length)return;tmp.nq=pairs;const it=ps[0].it,qty=ps.reduce((a,x)=>a+ +x.it.qty,0),last=lastRate(it.name,ps[0].r.site,ps[0].r.id),boss=actsRaunak();
   modal(`<h2>Order without a quote</h2><p class="small muted">${esc(it.name)} · ${nf(qty)} ${esc(it.unit)}${ps.length>1?` (${ps.length} requisitions)`:''}. ${boss?'No vendor quoted this item. Give the vendor and the rate to order at.':'No vendor quoted this item. Raunak must approve ordering it without a quote: it goes to him with the comparison.'}</p>
   <label>Vendor<select id="nq_v"><option value="">Choose vendor</option>${S.vendors.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<option value="${v.id}" ${last&&last.vendorId===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
-  <div class="grid"><label>Rate per ${esc(it.unit)}, before GST<input id="nq_r" type="number" inputmode="decimal" min="0" step="any" value="${last?last.rate:''}"></label><label>GST %<select id="nq_g">${[0,5,12,18,28].map(g=>`<option ${g===(last?last.gst:18)?'selected':''}>${g}</option>`).join('')}</select></label></div>
-  <label>Brand (optional)<input id="nq_b" value="${esc(it.brand||'')}"></label>${last?`<p class="small muted">Last order: ${rsd(last.rate)} from ${esc(last.vendor)} on ${fmtD(last.at)}.</p>`:''}
+  <div class="grid"><label>Rate per ${esc(it.unit)}, before GST (leave blank if not known yet)<input id="nq_r" placeholder="Add after delivery" type="number" inputmode="decimal" min="0" step="any" value="${last?last.rate:''}"></label><label>GST %<select id="nq_g">${[0,5,12,18,28].map(g=>`<option ${g===(last?last.gst:18)?'selected':''}>${g}</option>`).join('')}</select></label></div>
+  <label>Brand (optional)<input id="nq_b" value="${esc(it.brand||'')}"></label>${last?`<p class="small muted">Last order: ${rsd(last.rate)} from ${esc(last.vendor)} on ${fmtD(last.at)}.</p>`:''}<p class="small muted">With no rate, the PO is issued without a rate. Once the storekeeper receives the material, the procurement manager adds the rate, and only then does the requisition close.</p>
   <p class="err" id="nq_err"></p><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doNqManual()">${boss?'Order at this rate':'Send for Raunak\'s approval'}</button></div>`)};
-A.doNqManual=()=>{const ps=nqPairs(tmp.nq),vid=val('nq_v'),rate=+val('nq_r'),gst=+val('nq_g'),brand=val('nq_b').trim(),boss=actsRaunak(),e=document.getElementById('nq_err');
-  if(!vid){e.textContent='Choose the vendor.';return}if(!(rate>0)){e.textContent='Enter the rate.';return}
+A.doNqManual=()=>{const ps=nqPairs(tmp.nq),vid=val('nq_v'),rawR=val('nq_r').trim(),rate=rawR===''?0:+rawR,gst=+val('nq_g'),brand=val('nq_b').trim(),boss=actsRaunak(),e=document.getElementById('nq_err');
+  if(!vid){e.textContent='Choose the vendor.';return}if(!(rate>=0)){e.textContent='Enter the rate as a number, or leave it blank.';return}
   if(!boss&&!(me().role==='pm'||Live.isBuyer()))return toast('Not allowed');
   ps.forEach(({r,it})=>{if(quotedAny(r,it)||orderedIds(r).has(it.id))return;const q=addNQ(r,it,'manual',vid,rate,gst,brand);
     if(boss){r.award=r.award||{};r.award[it.id]=q.id}
-    log(`${boss?'Ordered without a quote'+(S.me==='raunak'?'':' (on behalf of Raunak)'):'Asked Raunak to approve ordering without a quote'}: ${it.name} at ${rsd(rate)} + GST ${gst}% from ${V(vid).name}`,r.no)});
+    log(`${boss?'Ordered without a quote'+(S.me==='raunak'?'':' (on behalf of Raunak)'):'Asked Raunak to approve ordering without a quote'}: ${it.name} ${rate>0?`at ${rsd(rate)} + GST ${gst}%`:'with no rate (to be added after delivery)'} from ${V(vid).name}`,r.no)});
   tmp.nq=null;A.close();render();toast(boss?'Saved. Confirm the vendors to finish.':'Saved. Send this category to Raunak for his approval.')};
 A.lastOrder=(rid,iid)=>{const r=R(rid),it=r?.items.find(i=>i.id===iid),last=it&&lastRate(it.name,r.site,r.id),v=last&&V(last.vendorId);if(!v)return toast('No past order with a known vendor for this item');
   const cos=site(r.site).companies||[];

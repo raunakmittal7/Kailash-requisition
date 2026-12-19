@@ -105,6 +105,17 @@ main{min-width:0;display:flex;flex-direction:column;gap:24px}
 .pa-opt .r{text-align:right;font-variant-numeric:tabular-nums}
 .pa-opt small{display:block;color:var(--muted);font-weight:400}
 @media (max-width:640px){.pa-cards{display:flex}.pa-wide{display:none}}
+.grid.rh-f{grid-template-columns:2fr repeat(5,minmax(110px,1fr))}
+.rh-t td{white-space:nowrap}.rh-t td.wrap{white-space:normal;min-width:150px}
+.rh-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.rh-tiles .box{display:flex;flex-direction:column;gap:2px;margin:0}
+.rh-tiles small{color:var(--muted)}.rh-tiles b{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.rh-kv{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.9rem}.rh-kv b{font-variant-numeric:tabular-nums}.rh-kv small{color:var(--muted);font-weight:400}
+.pa-card .best,b.best{color:var(--ok)}
+@media (max-width:1100px){.grid.rh-f{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){.grid.rh-f{grid-template-columns:1fr 1fr}.rh-q{grid-column:1/-1}}
+@media (max-width:640px){.rh-tiles{grid-template-columns:1fr 1fr}}
+
 .pa-sum{display:flex;flex-direction:column;gap:8px}
 .pa-po{border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:4px}
 .pa-po .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
@@ -336,7 +347,7 @@ function toEn(t){if(!/[ऀ-ॿ]/.test(t||''))return t;return t.replace(/[०-९
 const hasHi=t=>/[ऀ-ॿ]/.test(t||'');
 
 /* Labels the storekeeper sees in Hindi */
-const T={sp:['Site purchases','साइट खरीद'],spNew:['Record site purchase','साइट खरीद दर्ज करें'],shop:['Shop or vendor name','दुकान का नाम'],spWhy:['Why was it bought at the site?','साइट पर क्यों खरीदा?'],spAmt:['Amount incl. GST (₹)','रकम GST सहित (₹)'],spBill:['Bill photo','बिल की फोटो'],spSend:['Send for approval','मंज़ूरी के लिए भेजें'],home:['Home','होम'],newreq:['New requisition','नई मांग'],reqs:['Requisitions','मांग सूची'],pos:['Purchase orders','खरीद आदेश'],stock:['Stock','स्टॉक'],vendors:['Vendors','विक्रेता'],contracts:['Rate contracts','रेट कॉन्ट्रैक्ट'],items:['Item list','सामान सूची'],reports:['Reports','रिपोर्ट'],audit:['Activity log','गतिविधि'],outbox:['WhatsApp outbox','WhatsApp'],settings:['Settings','सेटिंग'],
+const T={sp:['Site purchases','साइट खरीद'],spNew:['Record site purchase','साइट खरीद दर्ज करें'],shop:['Shop or vendor name','दुकान का नाम'],spWhy:['Why was it bought at the site?','साइट पर क्यों खरीदा?'],spAmt:['Amount incl. GST (₹)','रकम GST सहित (₹)'],spBill:['Bill photo','बिल की फोटो'],spSend:['Send for approval','मंज़ूरी के लिए भेजें'],home:['Home','होम'],newreq:['New requisition','नई मांग'],reqs:['Requisitions','मांग सूची'],pos:['Purchase orders','खरीद आदेश'],stock:['Stock','स्टॉक'],vendors:['Vendors','विक्रेता'],contracts:['Rate contracts','रेट कॉन्ट्रैक्ट'],items:['Item list','सामान सूची'],reports:['Reports','रिपोर्ट'],rates:['Item rate history','सामान के रेट'],audit:['Activity log','गतिविधि'],outbox:['WhatsApp outbox','WhatsApp'],settings:['Settings','सेटिंग'],
 item:['Item name','सामान का नाम'],slipTitle:['Have a handwritten slip?','हाथ से लिखी पर्ची है?'],slipHint:['Take a photo of it. The items are filled in below for you to check. The photo is not saved.','उसकी फोटो लें। सामान नीचे अपने आप भर जाएगा, भेजने से पहले जांच लें। फोटो सेव नहीं होती।'],slipCam:['Take photo','फोटो लें'],slipUp:['Upload photo or PDF','फोटो या PDF चुनें'],pickItem:['Tap to choose from your list, or type a new item','सूची से चुनें या नया सामान लिखें'],qty:['Quantity','मात्रा'],unit:['Unit','इकाई'],subunit:['Sub-unit (optional)','उप-इकाई (वैकल्पिक)'],category:['Category','श्रेणी'],brand:['Suggested brand','सुझाया ब्रांड'],spec:['Specification (optional)','विवरण (वैकल्पिक)'],photo:['Photo (optional)','फोटो (वैकल्पिक)'],area:['Area of usage','उपयोग की जगह'],entire:['Entire project','पूरा प्रोजेक्ट'],specific:['Specific area','खास जगह'],areaName:['Area name','जगह का नाम'],areaDesc:['What it will be used for','किस काम के लिए'],deadline:['Needed by','कब तक चाहिए'],addItem:['Add another item','और सामान जोड़ें'],submit:['Send requisition','मांग भेजें'],urgent:['Mark urgent (WhatsApp nudge)','जल्दी करें (WhatsApp)'],remove:['Remove','हटाएं'],withWho:['Pending with','किसके पास'],mine:['Your site’s requisitions','आपकी साइट की मांगें'],waiting:['Waiting for you','आपके लिए बाकी'],expected:['Material expected','आने वाला सामान']};
 
 /* Claude reads slips, quotations and price lists through the website's own server (api/read.js) */
@@ -480,8 +491,8 @@ function render(){
 function roleName(u){return u.role==='store'?'Storekeeper, '+(site(u.site)?.name||u.site):u.role==='pm'?'Procurement':u.dbRole==='admin'?'Admin':'Approver'}
 function navFor(u){
   if(u.role==='store')return [['home'],['newreq'],['reqs'],['pos'],['sp'],['stock']];
-  if(u.role==='pm')return [['home'],['reqs'],['pos'],['sp'],['vendors'],['contracts'],['stock'],['reports'],['outbox']];
-  return [['home'],['reqs'],['pos'],['sp'],['vendors'],['contracts'],['stock'],['reports'],...(canItems()?[['items']]:[]),['audit'],['outbox'],['settings']];
+  if(u.role==='pm')return [['home'],['reqs'],['pos'],['sp'],['vendors'],['contracts'],['stock'],['reports'],['rates'],['outbox']];
+  return [['home'],['reqs'],['pos'],['sp'],['vendors'],['contracts'],['stock'],['reports'],['rates'],...(canItems()?[['items']]:[]),['audit'],['outbox'],['settings']];
 }
 /* 14: item list for Raunak and Ajay: see every item, edit it, or round-trip it through Excel. */
 const canItems=()=>me()?.role==='trio'&&['raunak','ajay'].includes(me().id);
@@ -516,6 +527,7 @@ function viewHtml(){
     case 'contracts':return contractsView();
     case 'contract':return contractView(R_L(view.id));
     case 'reports':return reportsView();
+    case 'rates':return canRates()?ratesView():homeView();
     case 'audit':return auditView();
     case 'outbox':return outboxView();
     case 'settings':return settingsView();
@@ -1009,6 +1021,54 @@ function reportsView(){
   <div class="barrow" style="border:0;font-weight:600"><span>Total</span><span></span><span class="num">${rs(total)}</span></div></div>`;
 }
 
+/* ---------- item rate history (19 Dec 2026, preview): one item, a date range, every vendor's quoted and ordered rates ---------- */
+let rh={q:'',from:'',to:'',site:'',kind:'',sort:'new'};
+const canRates=()=>!!me()&&me().role!=='store';
+function rhNames(){const s=new Set();S.items.forEach(x=>s.add(x.name));S.reqs.forEach(r=>r.items.forEach(i=>s.add(i.name)));S.pos.forEach(p=>p.lines.forEach(l=>s.add(l.name)));return [...s].filter(Boolean).sort((a,b)=>a.localeCompare(b))}
+function rhRows(){const n=rh.q.trim().toLowerCase();if(!n)return [];
+  const a=rh.from?new Date(rh.from+'T00:00').getTime():-Infinity,b=rh.to?new Date(rh.to+'T23:59:59').getTime():Infinity,ok=(ts,sc)=>ts>=a&&ts<=b&&(!rh.site||sc===rh.site),out=[];
+  if(rh.kind!=='po')S.reqs.forEach(r=>r.items.forEach(it=>{if(it.name.toLowerCase()!==n)return;(r.quotes[it.cat]||[]).forEach(q=>{const x=+q.rates?.[it.id];if(q.noQuote||!(x>0)||!ok(q.at||r.createdAt,r.site))return;
+    out.push({kind:'q',at:q.at||r.createdAt,vid:q.vendorId,site:r.site,brand:q.brand||it.brand||'',rate:x,gst:+q.gst||0,unit:it.unit,qty:+it.qty,ref:r.no,rid:r.id})})}));
+  if(rh.kind!=='q')S.pos.forEach(p=>p.lines.forEach(l=>{if(l.name.toLowerCase()!==n||!(l.rate>0)||!ok(p.createdAt,p.site))return;
+    out.push({kind:'po',at:p.createdAt,vid:p.vendorId,site:p.site,brand:l.brand||'',rate:+l.rate,gst:+l.gst||0,unit:l.unit,qty:+l.qty,ref:p.no,pid:p.id,nq:l.nq})}));
+  const so=rh.sort;return out.sort((x,y)=>so==='low'?x.rate-y.rate:so==='vendor'?(V(x.vid)?.name||'').localeCompare(V(y.vid)?.name||'')||y.at-x.at:so==='old'?x.at-y.at:y.at-x.at)}
+function rhSummary(rows){const by={};rows.forEach(x=>{const s=by[x.vid]=by[x.vid]||{vid:x.vid,nq:0,no:0,loQ:null,lastQ:null,lastO:null,sumO:0,qtyO:0};
+  if(x.kind==='q'){s.nq++;if(!s.loQ||x.rate<s.loQ.rate)s.loQ=x;if(!s.lastQ||x.at>s.lastQ.at)s.lastQ=x}else{s.no++;s.sumO+=x.rate*x.qty;s.qtyO+=x.qty;if(!s.lastO||x.at>s.lastO.at)s.lastO=x}});
+  return Object.values(by).sort((a,b)=>Math.min(a.loQ?.rate??1e15,a.lastO?.rate??1e15)-Math.min(b.loQ?.rate??1e15,b.lastO?.rate??1e15))}
+function rhBody(){const rows=rhRows();if(!rh.q.trim())return '<p class="empty">Type an item name above to see its rates.</p>';
+  if(!rows.length)return `<p class="empty">No quotes or orders for “${esc(rh.q)}” in these dates.</p>`;
+  const sum=rhSummary(rows),lo=Math.min(...rows.map(x=>x.rate)),hi=Math.max(...rows.map(x=>x.rate)),units=[...new Set(rows.map(x=>x.unit))],per=u=>'per '+esc(String(u||'').replace(/s$/,''));
+  const lastO=rows.filter(x=>x.kind==='po').sort((a,b)=>b.at-a.at)[0];
+  const tiles=`<div class="rh-tiles"><div class="box"><small>Lowest rate</small><b>${rsd(lo)}</b><span class="small muted">${esc(V(rows.find(x=>x.rate===lo).vid)?.name||'')}</span></div>
+   <div class="box"><small>Highest rate</small><b>${rsd(hi)}</b><span class="small muted">${esc(V(rows.find(x=>x.rate===hi).vid)?.name||'')}</span></div>
+   <div class="box"><small>Last ordered</small><b>${lastO?rsd(lastO.rate):'—'}</b><span class="small muted">${lastO?esc(V(lastO.vid)?.name||'')+' · '+fmtD(lastO.at):'No order in these dates'}</span></div>
+   <div class="box"><small>Vendors</small><b>${sum.length}</b><span class="small muted">${rows.filter(x=>x.kind==='q').length} quotes · ${rows.filter(x=>x.kind==='po').length} orders</span></div></div>
+   ${units.length>1?`<p class="small" style="color:var(--amber)">This item was bought in different units (${units.map(esc).join(', ')}). Compare rates with the same unit only.</p>`:''}`;
+  const sumT=`<h3 style="margin:18px 0 6px">By vendor</h3><p class="small muted" style="margin:0 0 8px">Rates are before GST, ${per(units[0])}. Cheapest vendor first.</p>
+   <div class="tw pa-wide"><table><thead><tr><th>Vendor</th><th class="num">Quotes</th><th class="num">Lowest quote</th><th class="num">Latest quote</th><th class="num">Orders</th><th class="num">Last ordered rate</th><th class="num">Average ordered rate</th></tr></thead><tbody>
+   ${sum.map(s=>`<tr><td><b>${esc(V(s.vid)?.name||'Vendor')}</b></td><td class="num">${s.nq||'—'}</td><td class="num ${s.loQ&&s.loQ.rate===lo?'best':''}">${s.loQ?rsd(s.loQ.rate)+`<small>${fmtD(s.loQ.at)}</small>`:'—'}</td><td class="num">${s.lastQ?rsd(s.lastQ.rate)+`<small>${fmtD(s.lastQ.at)}</small>`:'—'}</td><td class="num">${s.no||'—'}</td><td class="num ${s.lastO&&s.lastO.rate===lo?'best':''}">${s.lastO?rsd(s.lastO.rate)+`<small>${fmtD(s.lastO.at)}</small>`:'—'}</td><td class="num">${s.qtyO?rsd(s.sumO/s.qtyO)+`<small>on ${nf(s.qtyO)} ${esc(s.lastO.unit)}</small>`:'—'}</td></tr>`).join('')}</tbody></table></div>
+   <div class="pa-cards">${sum.map(s=>`<div class="pa-card"><div class="t"><span>${esc(V(s.vid)?.name||'Vendor')}</span><span class="small muted">${s.nq} quotes · ${s.no} orders</span></div>
+     <div class="rh-kv"><span>Lowest quote</span><b class="${s.loQ&&s.loQ.rate===lo?'best':''}">${s.loQ?rsd(s.loQ.rate)+' <small>'+fmtD(s.loQ.at)+'</small>':'—'}</b></div>
+     <div class="rh-kv"><span>Latest quote</span><b>${s.lastQ?rsd(s.lastQ.rate)+' <small>'+fmtD(s.lastQ.at)+'</small>':'—'}</b></div>
+     <div class="rh-kv"><span>Last ordered</span><b class="${s.lastO&&s.lastO.rate===lo?'best':''}">${s.lastO?rsd(s.lastO.rate)+' <small>'+fmtD(s.lastO.at)+'</small>':'—'}</b></div>
+     <div class="rh-kv"><span>Average ordered</span><b>${s.qtyO?rsd(s.sumO/s.qtyO):'—'}</b></div></div>`).join('')}</div>`;
+  const kindChip=x=>x.kind==='q'?'<span class="chip info">Quoted</span>':`<span class="chip ok">Ordered</span>`,ref=x=>x.kind==='q'?`<a href="#" onclick="A.go('req','${x.rid}');return false">${esc(x.ref)}</a>`:`<a href="#" onclick="A.go('po','${x.pid}');return false">${esc(x.ref)}</a>`;
+  const all=`<h3 style="margin:22px 0 6px">Every quote and order</h3>
+   <div class="tw pa-wide"><table class="rh-t"><thead><tr><th>Date</th><th>Quoted or ordered</th><th>Vendor</th><th>Project</th><th>Brand</th><th class="num">Qty</th><th class="num">Rate before GST</th><th class="num">GST</th><th class="num">Rate with GST</th><th>Requisition or PO</th></tr></thead><tbody>
+   ${rows.map(x=>`<tr><td class="small">${fmtD(x.at)}</td><td>${kindChip(x)}</td><td class="wrap">${esc(V(x.vid)?.name||'Vendor')}</td><td class="small">${esc(site(x.site)?.name||x.site)}</td><td class="small">${esc(x.brand)}</td><td class="num">${nf(x.qty)} ${esc(x.unit)}</td><td class="num ${x.rate===lo?'best':''}">${rsd(x.rate)}</td><td class="num">${x.gst}%</td><td class="num">${rsd(x.rate*(1+x.gst/100))}</td><td class="mono small">${ref(x)}</td></tr>`).join('')}</tbody></table></div>
+   <div class="pa-cards">${rows.map(x=>`<div class="pa-card"><div class="t"><span>${esc(V(x.vid)?.name||'Vendor')}</span><b class="${x.rate===lo?'best':''}">${rsd(x.rate)}</b></div>
+     <div class="rh-kv"><span>${kindChip(x)} <span class="small muted">${fmtD(x.at)}</span></span><span class="small muted">+ GST ${x.gst}% = ${rsd(x.rate*(1+x.gst/100))}</span></div>
+     <div class="small muted">${esc(site(x.site)?.name||x.site)}${x.brand?' · '+esc(x.brand):''} · ${nf(x.qty)} ${esc(x.unit)} · <span class="mono">${ref(x)}</span></div></div>`).join('')}</div>`;
+  return tiles+sumT+all}
+function ratesView(){const sites=S.sites.filter(s=>me().id!=='ravi'||S.reqs.some(r=>r.site===s.code)||S.pos.some(p=>p.site===s.code));
+  return `<div class="head"><div><h1>${t('rates')}</h1><p class="muted">Search an item to compare every vendor's quoted and ordered rates over a period.</p></div><div class="actions"><button class="btn" onclick="A.rhXlsx(this)" ${rh.q.trim()?'':'disabled'}>Download Excel</button></div></div>
+  <div class="grid rh-f"><label class="rh-q">Item<input list="rhlist" value="${esc(rh.q)}" oninput="rh.q=this.value;A.rhList()" placeholder="Type an item name, e.g. cement"><datalist id="rhlist">${rhNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
+   <label>From<input type="date" value="${rh.from}" onchange="rh.from=this.value;A.rhList()"></label><label>To<input type="date" value="${rh.to}" onchange="rh.to=this.value;A.rhList()"></label>
+   <label>Project<select onchange="rh.site=this.value;A.rhList()"><option value="">All projects</option>${sites.map(s=>`<option value="${s.code}" ${rh.site===s.code?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+   <label>Show<select onchange="rh.kind=this.value;A.rhList()">${[['','Both'],['q','Quotes only'],['po','Orders only']].map(([v,l])=>`<option value="${v}" ${rh.kind===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label>Sort<select onchange="rh.sort=this.value;A.rhList()">${[['new','Newest first'],['old','Oldest first'],['low','Lowest rate first'],['vendor','Vendor A to Z']].map(([v,l])=>`<option value="${v}" ${rh.sort===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+  <div id="rhbody">${rhBody()}</div>`}
+
 /* ---------- activity log, outbox ---------- */
 function auditView(){const q=(tmp.aq||'').toLowerCase();
   return `<div class="head"><div><h1>${t('audit')}</h1><p class="muted">Every action, with who did it and when</p></div></div>
@@ -1133,6 +1193,18 @@ const ITEM_F={name:'Name',cat:'Category',unit:'Unit',subUnit:'Sub-unit',brand:'B
 function itemChange(x,k,v){v=String(v??'').trim();const old=x[k]||'';if(v===old)return false;if(k==='name'){if(!v)return false;if(S.items.some(y=>y!==x&&y.type===x.type&&y.name.toLowerCase()===v.toLowerCase())){toast(`"${v}" is already in the list`);return false}}
   x[k]=v;if(k==='cat')S.catHistory[x.type+'|'+x.name.toLowerCase()]=v;log(`Item list: ${k==='name'?old:x.name} ${ITEM_F[k].toLowerCase()} changed from "${old}" to "${v}"`);return true}
 A.itemSet=(i,k,v)=>{const x=S.items[i];if(x&&itemChange(x,k,v)){save();A.itemsList();toast('Saved')}else A.itemsList()};
+/* item rate history actions */
+A.rhList=()=>{const el=document.getElementById('rhbody');if(!el)return render();el.innerHTML=rhBody();const b=document.querySelector('main .head .actions .btn');if(b)b.disabled=!rh.q.trim()};
+A.rhXlsx=async btn=>{const rows=rhRows();if(!rows.length)return toast('Nothing to download for these dates.');const old=btn.textContent;btn.disabled=true;btn.textContent='Preparing…';
+  try{const X=await excelLib(),wb=new X.Workbook(),nm=rows[0]&&rh.q.trim(),dates=`${rh.from?fmtD(new Date(rh.from).getTime()):'start'} to ${rh.to?fmtD(new Date(rh.to).getTime()):'today'}`;
+    const s1=wb.addWorksheet('By vendor');s1.addRow([`Rate history: ${nm}`]).font={bold:true,size:13};s1.addRow([`${dates}${rh.site?' · '+site(rh.site).name:' · All projects'} · rates before GST`]);s1.addRow([]);
+    s1.addRow(['Vendor','Quotes','Lowest quote','Date','Latest quote','Date','Orders','Last ordered rate','Date','Average ordered rate']).font={bold:true};
+    rhSummary(rows).forEach(s=>s1.addRow([V(s.vid)?.name||'',s.nq,s.loQ?.rate??'',s.loQ?fmtD(s.loQ.at):'',s.lastQ?.rate??'',s.lastQ?fmtD(s.lastQ.at):'',s.no,s.lastO?.rate??'',s.lastO?fmtD(s.lastO.at):'',s.qtyO?+(s.sumO/s.qtyO).toFixed(2):'']));
+    s1.columns.forEach((c,i)=>c.width=i===0?30:14);
+    const s2=wb.addWorksheet('Every quote and order');s2.columns=[{header:'Date',key:'d',width:12},{header:'Quoted or ordered',key:'k',width:16},{header:'Vendor',key:'v',width:30},{header:'Project',key:'p',width:20},{header:'Brand',key:'b',width:16},{header:'Qty',key:'q',width:10},{header:'Unit',key:'u',width:10},{header:'Rate before GST',key:'r',width:15},{header:'GST %',key:'g',width:8},{header:'Rate with GST',key:'rg',width:14},{header:'Requisition or PO',key:'ref',width:22}];
+    s2.getRow(1).font={bold:true};rows.forEach(x=>s2.addRow({d:fmtD(x.at),k:x.kind==='q'?'Quoted':'Ordered',v:V(x.vid)?.name||'',p:site(x.site)?.name||x.site,b:x.brand,q:x.qty,u:x.unit,r:x.rate,g:x.gst,rg:+(x.rate*(1+x.gst/100)).toFixed(2),ref:x.ref}));
+    await DL.save({filename:`Rate history ${nm.replace(/[\\/:*?"<>|]/g,'')} ${new Date().toISOString().slice(0,10)}.xlsx`,data:await wb.xlsx.writeBuffer()});log(`Downloaded the rate history of ${nm} as Excel`);save()}
+  catch(e){toast('Could not make the Excel file. Check the internet connection.')}finally{btn.disabled=false;btn.textContent=old}};
 A.itemsXlsx=async btn=>{const old=btn.textContent;btn.disabled=true;btn.textContent='Preparing…';
   try{const X=await excelLib(),wb=new X.Workbook(),ws=wb.addWorksheet('Items');
     ws.columns=[{header:'ID (do not change)',key:'id',width:14},{header:'Type',key:'type',width:12},{header:'Name',key:'name',width:36},{header:'Category',key:'cat',width:26},{header:'Unit',key:'unit',width:10},{header:'Sub-unit',key:'subUnit',width:16},{header:'Brand',key:'brand',width:18},{header:'Added',key:'added',width:12}];

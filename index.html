@@ -347,7 +347,7 @@ function toEn(t){if(!/[ऀ-ॿ]/.test(t||''))return t;return t.replace(/[०-९
 const hasHi=t=>/[ऀ-ॿ]/.test(t||'');
 
 /* Labels the storekeeper sees in Hindi */
-const T={sp:['Site purchases','साइट खरीद'],spNew:['Record site purchase','साइट खरीद दर्ज करें'],shop:['Shop or vendor name','दुकान का नाम'],spWhy:['Why was it bought at the site?','साइट पर क्यों खरीदा?'],spAmt:['Amount incl. GST (₹)','रकम GST सहित (₹)'],spBill:['Bill photo','बिल की फोटो'],spSend:['Send for approval','मंज़ूरी के लिए भेजें'],home:['Home','होम'],newreq:['New requisition','नई मांग'],reqs:['Requisitions','मांग सूची'],pos:['Purchase orders','खरीद आदेश'],stock:['Stock','स्टॉक'],vendors:['Vendors','विक्रेता'],contracts:['Rate contracts','रेट कॉन्ट्रैक्ट'],items:['Item list','सामान सूची'],reports:['Reports','रिपोर्ट'],rates:['Item rate history','सामान के रेट'],audit:['Activity log','गतिविधि'],outbox:['WhatsApp outbox','WhatsApp'],settings:['Settings','सेटिंग'],
+const T={np:['Received without PO','बिना PO आया सामान'],npNew:['Record material without PO','बिना PO आया सामान दर्ज करें'],sp:['Site purchases','साइट खरीद'],spNew:['Record site purchase','साइट खरीद दर्ज करें'],shop:['Shop or vendor name','दुकान का नाम'],spWhy:['Why was it bought at the site?','साइट पर क्यों खरीदा?'],spAmt:['Amount incl. GST (₹)','रकम GST सहित (₹)'],spBill:['Bill photo','बिल की फोटो'],spSend:['Send for approval','मंज़ूरी के लिए भेजें'],home:['Home','होम'],newreq:['New requisition','नई मांग'],reqs:['Requisitions','मांग सूची'],pos:['Purchase orders','खरीद आदेश'],stock:['Stock','स्टॉक'],vendors:['Vendors','विक्रेता'],contracts:['Rate contracts','रेट कॉन्ट्रैक्ट'],items:['Item list','सामान सूची'],reports:['Reports','रिपोर्ट'],rates:['Item rate history','सामान के रेट'],audit:['Activity log','गतिविधि'],outbox:['WhatsApp outbox','WhatsApp'],settings:['Settings','सेटिंग'],
 item:['Item name','सामान का नाम'],slipTitle:['Have a handwritten slip?','हाथ से लिखी पर्ची है?'],slipHint:['Take a photo of it. The items are filled in below for you to check. The photo is not saved.','उसकी फोटो लें। सामान नीचे अपने आप भर जाएगा, भेजने से पहले जांच लें। फोटो सेव नहीं होती।'],slipCam:['Take photo','फोटो लें'],slipUp:['Upload photo or PDF','फोटो या PDF चुनें'],pickItem:['Tap to choose from your list, or type a new item','सूची से चुनें या नया सामान लिखें'],qty:['Quantity','मात्रा'],unit:['Unit','इकाई'],subunit:['Sub-unit (optional)','उप-इकाई (वैकल्पिक)'],category:['Category','श्रेणी'],brand:['Suggested brand','सुझाया ब्रांड'],spec:['Specification (optional)','विवरण (वैकल्पिक)'],photo:['Photo (optional)','फोटो (वैकल्पिक)'],area:['Area of usage','उपयोग की जगह'],entire:['Entire project','पूरा प्रोजेक्ट'],specific:['Specific area','खास जगह'],areaName:['Area name','जगह का नाम'],areaDesc:['What it will be used for','किस काम के लिए'],deadline:['Needed by','कब तक चाहिए'],addItem:['Add another item','और सामान जोड़ें'],submit:['Send requisition','मांग भेजें'],urgent:['Mark urgent (WhatsApp nudge)','जल्दी करें (WhatsApp)'],remove:['Remove','हटाएं'],withWho:['Pending with','किसके पास'],mine:['Your site’s requisitions','आपकी साइट की मांगें'],waiting:['Waiting for you','आपके लिए बाकी'],expected:['Material expected','आने वाला सामान']};
 
 /* Claude reads slips, quotations and price lists through the website's own server (api/read.js) */
@@ -369,7 +369,7 @@ let view={v:'home',id:null}, draft=null, tmp={}, filt={q:'',stage:'',site:'',mod
 const REJECT_KEEP_DAYS=7; // rejected requisitions are deleted automatically after this many days (database job)
 let lg={mode:'pw',otp:null,mob:''};
 /* 6 (12 Dec 2026): date filter and sort on every list tab */
-let lf={reqs:{from:'',to:'',sort:'due'},pos:{from:'',to:'',sort:'new',st:'active',q:'',site:''},sp:{from:'',to:'',sort:'new',st:''},audit:{from:'',to:'',sort:'new'},outbox:{from:'',to:'',sort:'new'},rep:{from:'',to:''}};
+let lf={reqs:{from:'',to:'',sort:'due'},pos:{from:'',to:'',sort:'new',st:'active',q:'',site:''},sp:{from:'',to:'',sort:'new',st:''},np:{from:'',to:'',sort:'new'},audit:{from:'',to:'',sort:'new'},outbox:{from:'',to:'',sort:'new'},rep:{from:'',to:''}};
 function inDates(k,ts){const f=lf[k],a=f.from?new Date(f.from+'T00:00').getTime():-Infinity,b=f.to?new Date(f.to+'T23:59:59').getTime():Infinity;return ts>=a&&ts<=b}
 function dateBar(k,sorts,on,lab){const f=lf[k];return `<label>${lab||'From'}<input type="date" value="${f.from}" onchange="lf.${k}.from=this.value;${on}"></label><label>To<input type="date" value="${f.to}" onchange="lf.${k}.to=this.value;${on}"></label>${sorts?`<label>Sort<select onchange="lf.${k}.sort=this.value;${on}">${sorts.map(([v,l])=>`<option value="${v}" ${f.sort===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}`}
 const byTime=(k,a,b)=>lf[k].sort==='old'?a-b:b-a;
@@ -474,7 +474,7 @@ function render(){
   const app=document.getElementById('app');
   if(!S.me||!me()){app.innerHTML=loginView();save();return}
   const u=me();
-  const nav=navFor(u).map(([k])=>{const c=k==='home'?pendingFor(u).length:0;return `<button class="${view.v===k||(view.v==='req'&&k==='reqs')||(view.v==='po'&&k==='pos')||(view.v==='contract'&&k==='contracts')||(['spn','spx'].includes(view.v)&&k==='sp')?'on':''}" onclick="A.go('${k}')"><span>${t(k)}</span>${c?`<span class="count">${c}</span>`:''}</button>`}).join('');
+  const nav=navFor(u).map(([k])=>{const c=k==='home'?pendingFor(u).length:0;return `<button class="${view.v===k||(view.v==='req'&&k==='reqs')||(view.v==='po'&&k==='pos')||(view.v==='contract'&&k==='contracts')||(['spn','spx'].includes(view.v)&&k==='sp')||(['npn','npx'].includes(view.v)&&k==='np')?'on':''}" onclick="A.go('${k}')"><span>${t(k)}</span>${c?`<span class="count">${c}</span>`:''}</button>`}).join('');
   app.innerHTML=`
   <header class="top">
     <div class="logo"><img src="logo.png" alt="Kailasha Group" class="logoimg"></div>
@@ -490,9 +490,9 @@ function render(){
 }
 function roleName(u){return u.role==='store'?'Storekeeper, '+(site(u.site)?.name||u.site):u.role==='pm'?'Procurement':u.dbRole==='admin'?'Admin':'Approver'}
 function navFor(u){
-  if(u.role==='store')return [['home'],['newreq'],['reqs'],['pos'],['sp'],['stock']];
-  if(u.role==='pm')return [['home'],['reqs'],['pos'],['sp'],['vendors'],['contracts'],['stock'],['reports'],['rates'],['outbox']];
-  return [['home'],['reqs'],['pos'],['sp'],['vendors'],['contracts'],['stock'],['reports'],['rates'],...(canItems()?[['items']]:[]),['audit'],['outbox'],['settings']];
+  if(u.role==='store')return [['home'],['newreq'],['reqs'],['pos'],['sp'],['np'],['stock']];
+  if(u.role==='pm')return [['home'],['reqs'],['pos'],['sp'],['np'],['vendors'],['contracts'],['stock'],['reports'],['rates'],['outbox']];
+  return [['home'],['reqs'],['pos'],['sp'],['np'],['vendors'],['contracts'],['stock'],['reports'],['rates'],...(canItems()?[['items']]:[]),['audit'],['outbox'],['settings']];
 }
 /* 14: item list for Raunak and Ajay: see every item, edit it, or round-trip it through Excel. */
 const canItems=()=>me()?.role==='trio'&&['raunak','ajay'].includes(me().id);
@@ -534,6 +534,9 @@ function viewHtml(){
     case 'sp':return spView();
     case 'spn':return spNewView();
     case 'spx':return spDetail((S.sp||[]).find(x=>x.id===view.id));
+    case 'np':return npView();
+    case 'npn':return npNewView();
+    case 'npx':return npDetail((S.np||[]).find(x=>x.id===view.id));
     case 'items':return canItems()?itemsView():homeView();
     default:return homeView();
   }
@@ -560,6 +563,8 @@ function pendingFor(u){
   (S.chg||[]).filter(c=>c.status==='pending'&&u.role!=='store').forEach(c=>{const r=R(c.reqId);if(r&&isOpen(r)&&canAct(r))out.push({k:'chg',c,r,due:now()})});
   S.qty.filter(q=>(q.status==='pm'&&u.role==='pm')||(q.status==='trio'&&actingFor(u.id).includes(q.trio))).forEach(q=>out.push({k:'qty',q,due:now()}));
   (S.sp||[]).filter(canActSP).forEach(x=>out.push({k:'sp',x,due:x.at}));
+  S.pos.forEach(p=>(p.extra||[]).filter(canActEx).forEach(e=>out.push({k:'ex',p,e,due:e.at})));
+  (S.np||[]).filter(canActNP).forEach(x=>out.push({k:'np',x,due:x.at}));
   if(u.role==='pm')S.pos.filter(ratesDue).forEach(p=>out.push({k:'rates',p,due:now()}));
   if(u.role==='store')S.pos.filter(p=>p.site===u.site&&p.closeReq?.status==='pending').forEach(p=>out.push({k:'close',p,due:now()}));
   return out.sort((a,b)=>a.due-b.due);
@@ -580,6 +585,8 @@ function homeView(){
     if(x.k==='req')return reqRow(x.r);
     if(x.k==='chg'){const c=x.c;return `<div class="row static"><div class="main"><div>Item change request on <button class="linkbtn mono" onclick="A.go('req','${x.r.id}')">${x.r.no}</button></div><div class="small muted">${esc(c.msgs.join('; '))}. ${esc(c.why)}</div></div><div class="side"><button class="btn sm primary" onclick="A.chgOk('${c.id}')">Accept</button><button class="btn sm" onclick="A.chgNo('${c.id}')">Decline</button></div></div>`}
     if(x.k==='sp')return spRow(x.x);
+    if(x.k==='np')return npRow(x.x);
+    if(x.k==='ex')return exRow(x.p,x.e,true);
     if(x.k==='rates')return `<div class="row static"><div class="main"><div>Add rates to close <button class="linkbtn mono" onclick="A.go('po','${x.p.id}')">${x.p.no}</button></div><div class="small muted">${esc(V(x.p.vendorId)?.name)} · issued without rates, material received</div></div><div class="side"><button class="btn sm primary" onclick="A.go('po','${x.p.id}')">Add rates</button></div></div>`;
     if(x.k==='qty'){const q=x.q,p=P(q.poId);return `<div class="row static"><div class="main"><div>Quantity change on <span class="mono">${p.no}</span></div><div class="small muted">${esc(p.lines[q.line].name)}: ${nf(q.from)} to ${nf(q.to)} ${esc(p.lines[q.line].unit)} (${q.pct>0?'+':''}${q.pct}%). ${esc(q.reason)}</div></div><div class="side">${q.status==='trio'?'<span class="chip soon">Over 10%</span>':''}<button class="btn sm primary" onclick="A.qcOk('${q.id}')">Approve</button><button class="btn sm" onclick="A.qcNo('${q.id}')">Decline</button></div></div>`}
     const p=x.p;return `<div class="row static"><div class="main"><div>${esc(uname(p.closeReq.by))} wants to close <span class="mono">${p.no}</span></div><div class="small muted">${esc(p.closeReq.reason)}</div></div><div class="side"><button class="btn sm primary" onclick="A.closeOk('${p.id}')">Okay, close it</button><button class="btn sm" onclick="A.closeNo('${p.id}')">Keep open</button></div></div>`;
@@ -958,6 +965,7 @@ function poView(p){
   ${p.closeReq?.status==='pending'?`<p class="note">${esc(uname(p.closeReq.by))} asked to close this PO: "${esc(p.closeReq.reason)}". Waiting for the storekeeper to okay it.</p>`:''}
   ${p.status==='closed'?`<p class="note info">Closed. ${esc(p.closeNote)}</p>`:''}
   ${ratesBox(p)}
+  ${(p.extra||[]).length?`<section class="sec decide"><h2>More than ordered</h2><div class="list">${p.extra.map(e=>exRow(p,e)).join('')}</div></section>`:''}
   ${act?`<div class="actions">${act}</div>`:''}
   <div class="podoc">
     <div class="lh"><div><div class="name">${esc(p.company||'')}</div><div class="small muted">${esc(coInfo(p.company).address||'Siliguri, West Bengal')}</div></div><div style="text-align:right"><div style="font-weight:600;letter-spacing:.08em">${p.direct?'DIRECT ORDER':'PURCHASE ORDER'}</div><div class="mono">${p.no}</div><div class="small muted">${fmtD(p.createdAt)}</div></div></div>
@@ -1186,6 +1194,93 @@ A.spOk=id=>{const x=(S.sp||[]).find(y=>y.id===id);if(!x||!canActSP(x))return toa
 A.spNo=id=>modal(`<h2>Decline site purchase</h2><label>Reason for the storekeeper<textarea id="spno"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn danger" onclick="A.doSpNo('${id}')">Decline</button></div>`);
 A.doSpNo=id=>{const x=(S.sp||[]).find(y=>y.id===id),n=val('spno').trim();if(!x||!canActSP(x))return A.close();if(!n)return toast('Give a reason');
   x.stage='declined';x.remarks=[...(x.remarks||[]),{at:now(),by:S.me,kind:'Declined',text:n}];log('Declined site purchase: '+n,x.no);send(targets('store',x.site),`Site purchase ${x.no} was declined by ${uname(S.me)}: ${n}`,'Site purchase');A.close();render();toast('Declined')};
+
+/* ---------- more than ordered on a PO line (extra waits for approval) ---------- */
+const EX_STAGE={ravi_ok:'With Ravi',ajay_ok:'With Ajay',approved:'Approved, added to stock',declined:'Declined'};
+const canActEx=e=>{const o=spOwner(e),u=me();return !!o&&!!u&&u.role==='trio'&&actingFor(u.id).includes(o)};
+function exRow(p,e,home){const l=p.lines[e.line],u=me(),o=spOwner(e);
+  return `<div class="row static"><div class="main"><div>${home?`More than ordered on <button class="linkbtn mono" onclick="A.go('po','${p.id}')">${esc(p.no)}</button> · `:''}<b>${nf(e.qty)} ${esc(l.unit)} ${esc(l.name)}</b> extra</div><div class="small muted">${home?esc(site(p.site).name)+' · ':''}Ordered ${nf(l.qty-(e.stage==='approved'?e.qty:0))} ${esc(l.unit)}${u.role!=='store'?` at ₹${nf(l.rate)}`:''} · ${esc(uname(e.by))}, ${fmtDT(e.at)} · challan ${esc(e.challan||'not given')}<br>Reason: ${esc(e.why)}${e.note?`<br>${e.stage==='declined'?'Declined':'Note'}: ${esc(e.note)}`:''}</div></div>
+  <div class="side">${canActEx(e)?`<button class="btn sm primary approve" onclick="A.exOk('${p.id}','${e.id}')">Approve extra</button><button class="btn sm" onclick="A.exNo('${p.id}','${e.id}')">Decline</button>`:`<span class="chip ${e.stage==='approved'?'ok':e.stage==='declined'?'bad':'soon'}">${EX_STAGE[e.stage]}</span>`}</div></div>`}
+A.exOk=(pid,eid)=>{const p=P(pid),e=(p.extra||[]).find(x=>x.id===eid);if(!e||!canActEx(e))return toast('Not your step');const l=p.lines[e.line],o=spOwner(e),bh=o!==S.me?' on behalf of '+uname(o):'';
+  if(e.stage==='ravi_ok'){e.stage='ajay_ok';log(`Approved extra ${nf(e.qty)} ${l.unit} ${l.name} (Ravi)${bh}`,p.no);send(targets('ajay'),`${p.no}: ${nf(e.qty)} ${l.unit} ${l.name} received more than ordered. Ravi approved; please approve.`,'Extra material');render();return toast('Approved and passed to Ajay')}
+  e.stage='approved';e.okBy=S.me;e.okAt=now();l.qty+=e.qty;l.received+=e.qty;
+  stockAdd(p.site,l.name,l.unit,e.qty,'Received',S.me,'Extra against '+p.no,p.cat);
+  p.receipts.push({at:now(),by:e.by,challan:e.challan,lines:p.lines.map((_,i)=>i===e.line?e.qty:0),extra:true});
+  S.tally.unshift({id:uid(),at:now(),po:p.no,vendor:V(p.vendorId).name,text:`Receipt (extra, approved) ${nf(e.qty)} ${l.unit} ${l.name}`,status:'Waiting for Tally connector'});
+  log(`Approved extra ${nf(e.qty)} ${l.unit} ${l.name}${bh}. PO quantity raised to ${nf(l.qty)} and added to stock`,p.no);
+  send([...targets('store',p.site),...targets('pm')],`${p.no}: extra ${nf(e.qty)} ${l.unit} ${l.name} approved by ${uname(S.me)}. Added to stock; PO quantity is now ${nf(l.qty)}.`,'Extra material');
+  render();toast('Approved. Added to stock and the PO quantity raised.')};
+A.exNo=(pid,eid)=>modal(`<h2>Decline extra material</h2><p class="small muted">The storekeeper is told to send the extra back to the vendor. It never enters stock.</p><label>Reason<textarea id="exno"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn danger" onclick="A.doExNo('${pid}','${eid}')">Decline</button></div>`);
+A.doExNo=(pid,eid)=>{const p=P(pid),e=(p.extra||[]).find(x=>x.id===eid),n=val('exno').trim();if(!e||!canActEx(e))return A.close();if(!n)return toast('Give a reason');const l=p.lines[e.line];
+  e.stage='declined';e.note=n;log(`Declined extra ${nf(e.qty)} ${l.unit} ${l.name}: ${n}`,p.no);send([...targets('store',p.site),...targets('pm')],`${p.no}: extra ${nf(e.qty)} ${l.unit} ${l.name} declined by ${uname(S.me)}: ${n}. Please return it to the vendor.`,'Extra material');A.close();render();toast('Declined')};
+
+/* ---------- material received without any PO ---------- */
+const NP_STAGE={pm:'With procurement manager',auth:'Waiting for acceptance',accepted:'Accepted',declined:'Not accepted'};
+const npOwner=x=>x.stage==='pm'?'pm':x.stage==='auth'?x.auth:null;
+const canActNP=x=>{const u=me();if(!u)return false;if(x.stage==='pm')return u.role==='pm';if(x.stage==='auth')return u.role==='trio'&&actingFor(u.id).includes(x.auth);return false};
+const visibleNP=()=>{const u=me();return (S.np||[]).filter(x=>u.role!=='store'||x.site===u.site)};
+function npPill(x){return `<span class="chip ${x.stage==='accepted'?'ok':x.stage==='declined'?'bad':x.stage==='pm'?'soon':'info'}">${x.stage==='auth'?'With '+esc(uname(x.auth)):NP_STAGE[x.stage]}</span>`}
+function npRow(x){return `<button class="row" onclick="A.go('npx','${x.id}')"><div class="main"><div><span class="mono">${esc(x.no)}</span> <span class="muted">· ${esc(site(x.site)?.name||x.site)}</span></div><div class="small muted">${esc(x.vendor)} · ${x.items.length} item${x.items.length>1?'s':''} · ${esc(x.items.slice(0,2).map(i=>`${nf(i.qty)} ${i.unit} ${i.name}`).join(', '))}${x.items.length>2?' +'+(x.items.length-2):''} · ${fmtD(x.at)}</div></div><div class="side">${npPill(x)}</div></button>`}
+function npView(){const u=me(),l=visibleNP().filter(x=>inDates('np',x.at)).sort((a,b)=>byTime('np',a.at,b.at));
+  return `<div class="head"><div><h1>${t('np')}</h1><p class="muted">Material that reached the site without any PO. The procurement manager sends it to Raunak, Ajay or Ravi, who accepts it before it counts in stock.</p></div>${u.role==='store'?`<button class="btn primary" onclick="A.go('npn')">+ ${t('npNew')}</button>`:''}</div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${dateBar('np',[['new','Newest first'],['old','Oldest first']],'render()','Received from')}</div>
+  <div class="list">${l.map(npRow).join('')||'<p class="empty">Nothing recorded yet.</p>'}</div>`}
+function npBlank(){return {name:'',qty:'',unit:''}}
+function npNewView(){const u=me();if(u.role!=='store')return '<p class="muted">Only storekeepers record material received without a PO.</p>';
+  const d=tmp.npd=tmp.npd||{vendor:'',challan:'',date:new Date().toISOString().slice(0,10),why:'',photo:'',items:[npBlank()]},sc=u.site;
+  return `<div class="head"><div><button class="linkbtn small" onclick="A.go('np')">← ${t('np')}</button><h1 style="margin-top:4px">${t('npNew')}</h1><p class="muted">${esc(site(sc).name)} · use this only when the material is not on any PO. If it is on a PO, record it from that PO, even if more came than ordered.</p></div></div>
+  <div class="box"><div class="grid"><label>Sent by (vendor or person)<input value="${esc(d.vendor)}" oninput="tmp.npd.vendor=this.value" placeholder="e.g. Sample Cement Agency"></label><label>Delivery challan number<input value="${esc(d.challan)}" oninput="tmp.npd.challan=this.value" placeholder="e.g. DC-4521"></label>
+   <label>Received on<input type="date" value="${d.date}" onchange="tmp.npd.date=this.value"></label>
+   <label class="span2">Note for the office (optional)<input value="${esc(d.why)}" oninput="tmp.npd.why=this.value" placeholder="e.g. Driver says Ajay ji ordered it on phone"></label></div></div>
+  ${d.items.map((it,i)=>`<div class="box"><div class="boxh"><h3>Item ${i+1}</h3>${d.items.length>1?`<button class="linkbtn small" onclick="A.npDel(${i})">${t('remove')}</button>`:''}</div><div class="grid">
+   <label class="span2">${t('item')}<input value="${esc(it.name)}" list="nplist" oninput="tmp.npd.items[${i}].name=this.value" onchange="A.npFill(${i},this.value)"></label>
+   <label>${t('qty')}<input type="number" inputmode="decimal" min="0" step="any" value="${esc(it.qty)}" oninput="tmp.npd.items[${i}].qty=this.value"></label>
+   <label>${t('unit')}<select id="npu_${i}" onchange="tmp.npd.items[${i}].unit=this.value"><option value="">Choose</option>${[...S.units,...S.unitsPending].map(x=>`<option ${x===it.unit?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div></div>`).join('')}
+  <datalist id="nplist">${masterFor(sc).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
+  <div class="actions"><button class="btn" onclick="tmp.npd.items.push(npBlank());render()">+ ${t('addItem')}</button></div>
+  <div class="box"><h3>Photo of challan or material (optional)</h3><div class="actions"><label class="btn" for="npcam">${t('slipCam')}</label><input id="npcam" class="vh" type="file" accept="image/*" capture="environment" onchange="A.npPhoto(this)"><label class="btn" for="npup">Choose photo</label><input id="npup" class="vh" type="file" accept="image/*" onchange="A.npPhoto(this)"></div>${d.photo?`<img src="${d.photo}" alt="Photo" style="max-width:260px;border:1px solid var(--line);border-radius:8px">`:''}</div>
+  <p class="hint">It does not go into stock yet. The procurement manager sends it to Raunak, Ajay or Ravi to accept. Keep the material aside until then.</p>
+  <div class="actions"><span style="flex:1"></span><button class="btn primary" onclick="A.npSubmit()">Send to procurement manager</button></div><p class="err" id="nperr"></p>`}
+A.npDel=i=>{tmp.npd.items.splice(i,1);render()};
+A.npFill=(i,v)=>{const it=tmp.npd.items[i],m=masterFor(me().site).find(x=>x.name.toLowerCase()===v.trim().toLowerCase());if(m&&!it.unit){it.unit=m.unit;const e=document.getElementById('npu_'+i);if(e)e.value=it.unit}};
+A.npPhoto=async input=>{const f=input.files?.[0];input.value='';if(!f)return;try{const x=await shrinkImg(f,1600,.8);tmp.npd.photo=x.url;render()}catch(e){toast('That file is not a picture we can read.')}};
+A.npSubmit=()=>{const d=tmp.npd,u=me(),bad=m=>{document.getElementById('nperr').textContent=m};if(!d||u.role!=='store')return;
+  const its=d.items.filter(i=>String(i.name).trim()||+i.qty);
+  if(!d.vendor.trim())return bad('Write who sent the material.');
+  if(!its.length)return bad('Add at least one item.');
+  if(its.some(i=>!String(i.name).trim()||!(+i.qty>0)||!i.unit))return bad('Every item needs a name, quantity and unit.');
+  const sc=u.site,x={id:uid(),no:'New NP '+uid().slice(0,4).toUpperCase(),site:sc,by:S.me,at:now(),stage:'pm',vendor:d.vendor.trim(),challan:d.challan.trim(),date:d.date,why:d.why.trim(),photo:d.photo,
+    items:its.map(i=>({name:toEn(String(i.name).trim()),qty:+i.qty,unit:i.unit})),remarks:[]};
+  (S.np=S.np||[]).push(x);log(`Recorded material received without a PO from ${x.vendor}`,x.no);
+  send(targets('pm'),`${site(sc).name}: material received without a PO from ${x.vendor} (${x.items.map(i=>`${nf(i.qty)} ${i.unit} ${i.name}`).join(', ')}). Please send it to Raunak, Ajay or Ravi to accept.`,'No PO receipt');
+  tmp.npd=null;A.go('npx',x.id);toast('Sent to the procurement manager')};
+function npDetail(x){if(!x)return '<p>Not found.</p>';const u=me(),o=npOwner(x);
+  const tl=[...(x.remarks||[]).map(m=>({at:m.at,by:m.by,text:`${m.kind}: ${m.text}`})),...S.audit.filter(a=>a.ref===x.no)].sort((a,b)=>b.at-a.at);
+  return `<div class="head"><div><button class="linkbtn small" onclick="A.go('np')">← ${t('np')}</button><h1 class="mono" style="font-size:1.3rem;margin-top:4px">${esc(x.no)}</h1><p class="muted">${esc(site(x.site).name)} · recorded by ${esc(uname(x.by))} on ${fmtDT(x.at)}</p></div><div class="actions">${npPill(x)}</div></div>
+  ${o?`<p class="small">${t('withWho')}: <b>${esc(o==='pm'?'Procurement manager':uname(o))}</b>${o!=='pm'&&delegateOf(o)?` (handed to ${esc(uname(delegateOf(o)))})`:''}</p>`:''}
+  <div class="box"><div class="grid"><div><span class="small muted">Sent by</span><div><b>${esc(x.vendor)}</b></div></div><div><span class="small muted">Challan</span><div>${esc(x.challan||'not given')} · received ${x.date?fmtD(new Date(x.date+'T12:00').getTime()):''}</div></div>
+   ${x.why?`<div class="span2"><span class="small muted">Storekeeper's note</span><div>${esc(x.why)}</div></div>`:''}</div></div>
+  <div class="note">Not on any purchase order.${x.stage==='accepted'?'':' Not in stock until it is accepted.'}</div>
+  <div class="tw"><table><thead><tr><th>#</th><th>Item</th><th class="num">Qty</th></tr></thead><tbody>${x.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(it.name)}</td><td class="num">${nf(it.qty)} ${esc(it.unit)}</td></tr>`).join('')}</tbody></table></div>
+  ${x.photo?`<section class="sec"><h2>Photo</h2><img src="${x.photo}" alt="Photo" style="max-width:100%;width:360px;border:1px solid var(--line);border-radius:8px"></section>`:''}
+  ${x.stage==='accepted'?`<p class="note good">Accepted by ${esc(uname(x.okBy))}. Added to stock at ${esc(site(x.site).name)} and queued for Tally.</p>`:''}
+  ${x.stage==='declined'?`<p class="note">Not accepted. The storekeeper is to return it to the sender.</p>`:''}
+  ${canActNP(x)&&x.stage==='pm'?`<section class="sec decide"><h2>Send for acceptance</h2><p class="small muted">Choose who should accept this material.${x.site==='KAL'?'':' Ravi accepts only Kaveri Agro material.'}</p>
+   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${['raunak','ajay',...(x.site==='KAL'?['ravi']:[])].map(k=>`<label class="chk" style="display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><input type="radio" name="npauth" value="${k}" ${k===(x.site==='KAL'?'ravi':'ajay')?'checked':''}> ${esc(uname(k))}</label>`).join('')}</div>
+   <label>Note for them (optional)<input id="np_note" placeholder="e.g. Vendor says Ajay ji ordered on phone. Rate ₹395 per bag."></label>
+   <div class="actions"><button class="btn primary" onclick="A.npFwd('${x.id}')">Send for acceptance</button></div></section>`:''}
+  ${canActNP(x)&&x.stage==='auth'?`<section class="sec decide">${o!==u.id?`<p class="note info">You are acting on behalf of ${esc(uname(o))}.</p>`:''}<p>Sent to you by the procurement manager.${x.pmNote?` "${esc(x.pmNote)}"`:''}</p><div class="actions"><button class="btn primary approve" onclick="A.npOk('${x.id}')">Accept into stock</button><button class="btn" onclick="A.npNo('${x.id}')">Do not accept</button></div></section>`:''}
+  <section class="sec"><h2>Remarks and history</h2><ul class="timeline">${tl.map(m=>`<li><span class="when">${fmtDT(m.at)}</span><span><b>${esc(uname(m.by))}</b> ${esc(m.text)}</span></li>`).join('')}</ul></section>`}
+A.npFwd=id=>{const x=(S.np||[]).find(y=>y.id===id);if(!x||!canActNP(x))return;const k=document.querySelector('input[name=npauth]:checked')?.value,n=val('np_note').trim();if(!k)return toast('Choose who should accept it');if(k==='ravi'&&x.site!=='KAL')return toast('Ravi accepts only Kaveri Agro material');
+  x.stage='auth';x.auth=k;x.pmNote=n;log(`Sent to ${uname(k)} for acceptance${n?': '+n:''}`,x.no);
+  send(targets(k),`${x.no} (${site(x.site).name}): material received without a PO from ${x.vendor}. Please accept or decline.${n?' Note: '+n:''}`,'No PO receipt');render();toast('Sent to '+uname(k))};
+A.npOk=id=>{const x=(S.np||[]).find(y=>y.id===id);if(!x||!canActNP(x))return toast('Not your step');const o=x.auth,bh=o!==S.me?' on behalf of '+uname(o):'';
+  x.stage='accepted';x.okBy=S.me;x.okAt=now();x.items.forEach(it=>stockAdd(x.site,it.name,it.unit,+it.qty,'Received',S.me,'Without PO '+x.no,guessCat(it.name,x.site)?.cat||''));
+  S.tally.unshift({id:uid(),at:now(),po:x.no,vendor:x.vendor,text:'Received without PO '+x.items.map(i=>`${nf(i.qty)} ${i.unit} ${i.name}`).join(', '),status:'Waiting for Tally connector'});
+  log('Accepted material received without PO'+bh+'. Added to stock and queued for Tally.',x.no);send([...targets('store',x.site),...targets('pm')],`${x.no} accepted by ${uname(S.me)}. Added to stock.`,'No PO receipt');render();toast('Accepted. Added to stock.')};
+A.npNo=id=>modal(`<h2>Do not accept</h2><p class="small muted">The storekeeper is told to return it to the sender.</p><label>Reason<textarea id="npno"></textarea></label><div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn danger" onclick="A.doNpNo('${id}')">Do not accept</button></div>`);
+A.doNpNo=id=>{const x=(S.np||[]).find(y=>y.id===id),n=val('npno').trim();if(!x||!canActNP(x))return A.close();if(!n)return toast('Give a reason');
+  x.stage='declined';x.remarks=[...(x.remarks||[]),{at:now(),by:S.me,kind:'Not accepted',text:n}];log('Did not accept: '+n,x.no);send([...targets('store',x.site),...targets('pm')],`${x.no} not accepted by ${uname(S.me)}: ${n}. Please return it to the sender.`,'No PO receipt');A.close();render();toast('Marked as not accepted')};
 
 A.go=(v,id)=>{if(tmp.edit&&!(v==='req'&&id===tmp.edit.rid))tmp.edit=null;view={v,id:id||null};if(v!=='newreq')tmp.slipMsg=null;if(v==='newreq'&&!draft&&me()?.role==='store')draft=newDraft();A.close();render();window.scrollTo(0,0)};
 A.itemsList=()=>{const rows=itemRows(),a=document.getElementById('itlist'),c=document.getElementById('itcount');if(a)a.innerHTML=itemsTableHtml(rows);if(c)c.textContent=rows.length+' shown'};
@@ -2120,22 +2215,30 @@ A.sendSheet=(rid,k)=>{const r=R(rid),cat=catLabel(sheetCats(r,k)),vs=(tmp.sv||[]
   logR(`Sent ${cat} sheet to ${vs.map(v=>v.name).join(', ')}`,r);A.close();render();toast(vs.length>1?`Queued for ${vs.length} vendors`:'Queued for '+vs[0].name)};
 
 /* PO actions */
-A.receipt=id=>{const p=P(id);modal(`<h2>Record material received</h2><p class="small muted">${p.no} · ${esc(V(p.vendorId).name)}</p>
-  ${p.lines.map((l,i)=>`<label>${esc(l.name)} · ${nf(l.qty-l.received)} ${esc(l.unit)} pending<input id="rc_${i}" type="number" inputmode="decimal" step="any" min="0" max="${l.qty-l.received}" value="${l.qty-l.received}"></label>`).join('')}
+A.receipt=id=>{const p=P(id),ow=p.site==='KAL'?'Ravi and then Ajay':'Ajay';modal(`<h2>Record material received</h2><p class="small muted">${p.no} · ${esc(V(p.vendorId).name)}</p>
+  ${p.lines.map((l,i)=>`<label>${esc(l.name)} · ${nf(l.qty-l.received)} ${esc(l.unit)} pending<input id="rc_${i}" type="number" inputmode="decimal" step="any" min="0" value="${l.qty-l.received}" oninput="A.rcChk('${id}')"></label><p class="note" id="rcx_${i}" hidden></p>`).join('')}
+  <div id="rc_whyb" hidden><label>Why did more come than ordered?<textarea id="rc_why" placeholder="e.g. Vendor sent a full bundle of 110"></textarea></label></div>
   <label>Delivery challan number<input id="rc_ch" placeholder="e.g. DC-4521"></label><p class="err" id="rc_err"></p>
-  <p class="hint">Saved once here. It goes to stock and to the Tally queue automatically.</p>
+  <p class="hint">Saved once here. It goes to stock and to the Tally queue automatically. If more came than ordered, enter the full count: the extra waits for ${ow} to approve before it counts in stock.</p>
   <div class="mact"><button class="btn" onclick="A.close()">Cancel</button><button class="btn primary" onclick="A.doReceipt('${id}')">Save receipt</button></div>`)};
-A.doReceipt=id=>{const p=P(id),got=p.lines.map((l,i)=>+val('rc_'+i)||0);
-  if(got.some((x,i)=>x<0||x>p.lines[i].qty-p.lines[i].received+1e-9)){document.getElementById('rc_err').textContent='Received quantity cannot be more than what is pending.';return}
-  if(!got.some(x=>x>0)){document.getElementById('rc_err').textContent='Enter at least one quantity.';return}
+A.rcChk=id=>{const p=P(id),ow=p.site==='KAL'?'Ravi and then Ajay':'Ajay';let any=false;p.lines.forEach((l,i)=>{const x=(+val('rc_'+i)||0)-(l.qty-l.received),e=document.getElementById('rcx_'+i);if(!e)return;if(x>1e-9){any=true;e.hidden=false;e.innerHTML=`<b>${nf(x)} ${esc(l.unit)} more than ordered.</b> ${nf(l.qty-l.received)} goes to stock now. The extra ${nf(x)} waits for ${ow} to approve.`}else e.hidden=true});const w=document.getElementById('rc_whyb');if(w)w.hidden=!any};
+A.doReceipt=id=>{const p=P(id),got=p.lines.map((l,i)=>+val('rc_'+i)||0),pend=p.lines.map(l=>Math.max(0,l.qty-l.received)),err=m=>{document.getElementById('rc_err').textContent=m};
+  if(got.some(x=>x<0))return err('Quantity cannot be negative.');
+  if(!got.some(x=>x>0))return err('Enter at least one quantity.');
+  const now_=got.map((x,i)=>Math.min(x,pend[i])),ext=got.map((x,i)=>Math.max(0,Math.round((x-pend[i])*1e6)/1e6)),why=(val('rc_why')||'').trim();
+  if(ext.some(x=>x>0)&&!why)return err('Write why more came than ordered.');
   const ch=val('rc_ch').trim();
-  got.forEach((x,i)=>{if(!x)return;const l=p.lines[i];l.received+=x;stockAdd(p.site,l.name,l.unit,x,'Received',S.me,'Against '+p.no,p.cat)});
-  p.receipts.push({at:now(),by:S.me,challan:ch,lines:got});
-  const txt=got.map((x,i)=>x?`${nf(x)} ${p.lines[i].unit} ${p.lines[i].name}`:'').filter(Boolean).join(', ');
-  S.tally.unshift({id:uid(),at:now(),po:p.no,vendor:V(p.vendorId).name,text:'Receipt '+txt,status:'Waiting for Tally connector'});
-  log(`Recorded receipt of ${txt}${ch?' (challan '+ch+')':''}`,p.no);
-  const full=autoClose(p);
-  A.close();render();toast(full?'All material received. The PO is closed automatically.':'Receipt saved. PO stays open for the rest.')};
+  now_.forEach((x,i)=>{if(!x)return;const l=p.lines[i];l.received+=x;stockAdd(p.site,l.name,l.unit,x,'Received',S.me,'Against '+p.no,p.cat)});
+  if(now_.some(x=>x>0)){p.receipts.push({at:now(),by:S.me,challan:ch,lines:now_});
+   const txt=now_.map((x,i)=>x?`${nf(x)} ${p.lines[i].unit} ${p.lines[i].name}`:'').filter(Boolean).join(', ');
+   S.tally.unshift({id:uid(),at:now(),po:p.no,vendor:V(p.vendorId).name,text:'Receipt '+txt,status:'Waiting for Tally connector'});
+   log(`Recorded receipt of ${txt}${ch?' (challan '+ch+')':''}`,p.no)}
+  ext.forEach((x,i)=>{if(!x)return;const l=p.lines[i],e={id:uid(),line:i,qty:x,at:now(),by:S.me,challan:ch,why,stage:p.site==='KAL'?'ravi_ok':'ajay_ok'};(p.extra=p.extra||[]).push(e);
+   log(`Recorded ${nf(x)} ${l.unit} ${l.name} more than ordered (${why}). Waiting for approval`,p.no);
+   send(targets(spOwner(e)),`${p.no} (${site(p.site).name}): ${nf(x)} ${l.unit} ${l.name} received more than ordered. Reason: ${why}. Please approve or decline.`,'Extra material');
+   send(targets('pm'),`${p.no}: storekeeper recorded ${nf(x)} ${l.unit} ${l.name} more than ordered. It is waiting for approval.`,'Extra material')});
+  const full=autoClose(p),ex=ext.some(x=>x>0);
+  A.close();render();toast(ex?'Receipt saved. The extra quantity is sent for approval.':full?'All material received. The PO is closed automatically.':'Receipt saved. PO stays open for the rest.')};
 A.qtyAsk=id=>{const p=P(id);modal(`<h2>Request quantity change</h2><p class="small muted">Goes straight to the procurement manager. Up to 10% they can approve alone. More than 10% also needs ${p.site==='KAL'?'Ravi':'Ajay'}.</p>
   <label>Item<select id="qc_l">${p.lines.map((l,i)=>`<option value="${i}">${esc(l.name)} (now ${nf(l.qty)} ${esc(l.unit)})</option>`).join('')}</select></label>
   <label>New quantity<input id="qc_q" type="number" inputmode="decimal" step="any"></label><label>Reason<textarea id="qc_r"></textarea></label><p class="err" id="qc_err"></p>

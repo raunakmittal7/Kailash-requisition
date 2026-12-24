@@ -39,6 +39,16 @@ Weekly update, 12 Dec 2026 (database: run weekly-update-2026-12-12.sql = migrati
 - A PO issued without rates (ordered directly) stays open after delivery until the procurement manager adds the rates; then the PO and the requisition close.
 - Date filter and sort on Requisitions, Purchase orders, Site purchases, Activity log, WhatsApp outbox and Reports.
 
+Weekly update, 24 Dec 2026 (database: run catch-up-2026-12-24.sql first; it holds migrations 003 to 006; restore point before it: commit 89c7dba):
+- Requisitions hide items that are ordered and fully received; "Show received items" brings them back.
+- Vendor quotes: brand and remark for every item, with "Same brand for all items". Remarks also when adding rates after delivery.
+- The PM can recommend one vendor for all items of a category when that vendor quoted only some; Raunak approves, rates come after delivery.
+- Spot purchase: our own person buys from the market. No approval up to Rs 10,000 expected; above that Raunak first. If the actual cost
+  passes the limit without prior approval, Raunak must approve before it closes. The PM enters shop and rates afterwards.
+- Ravi can raise requisitions (straight to Ajay) and add vendor quotes, Kaveri Agro only.
+- More material than ordered waits for Ajay (Ravi first for Kaveri Agro). Material without a PO: storekeeper, then PM, then Raunak or Ajay (Ravi only for Kaveri Agro).
+- Item rate history page for the office team, with Excel download.
+
 Not on yet: WhatsApp messages (AiSensy) and WhatsApp OTP login, PO PDF download, Tally sync,
 Talma billing company, storekeeper logins for Jaigaon and Talma.
 

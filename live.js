@@ -106,6 +106,8 @@
       change_requests: () => fetchAll('change_requests', 'created_at', { optional: true }),
       // added by update 005 (12 Dec 2026); optional so the site still opens before that SQL is run
       site_purchases: () => fetchAll('site_purchases', 'created_at', { optional: true }),
+      // added by update 006 (24 Dec 2026)
+      no_po_receipts: () => fetchAll('no_po_receipts', 'created_at', { optional: true }),
       activity: () => fetchAll('activity', 'id', { desc: true, max: 3000 })
     };
     if (office) Object.assign(jobs, {
@@ -143,7 +145,7 @@
       cats: { re: [], mfg: [] }, units: [], unitsPending: [], areas: {}, items: [],
       areaCounts: set.areaCounts || {}, areaDismissed: set.areaDismissed || [], terms: set.terms || [], catHistory: set.catHistory || {},
       vendors: [], aliases: {}, rateLists: [], contractMap: {}, deleg: {}, _delegIds: {},
-      reqs: [], pos: [], qty: [], chg: [], sp: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}
+      reqs: [], pos: [], qty: [], chg: [], sp: [], np: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}
     };
     rebuildCompanies(S2);
     (T.categories || []).forEach(c => { if (S2.cats[c.kind] && !S2.cats[c.kind].includes(c.name)) S2.cats[c.kind].push(c.name); });
@@ -196,7 +198,7 @@
       const groups = {};
       lines.forEach((l, i) => (recBy[l.id] || []).forEach(y => {
         const g = y.extra?.group || y.id;
-        const rc = groups[g] = groups[g] || { gid: g, at: y.extra?.at || ts(y.at), by: key(y.received_by), challan: y.extra?.challan || '', lines: lines.map(() => 0), rowIds: lines.map(() => null), synced: true };
+        const rc = groups[g] = groups[g] || { gid: g, at: y.extra?.at || ts(y.at), by: y.extra?.by || key(y.received_by), extra: !!y.extra?.extra, challan: y.extra?.challan || '', lines: lines.map(() => 0), rowIds: lines.map(() => null), synced: true };
         rc.lines[i] += +y.qty; rc.rowIds[i] = y.id; if (!y.tally_synced) rc.synced = false;
       }));
       const receipts = Object.values(groups).sort((a, b) => a.at - b.at);
@@ -211,6 +213,11 @@
     // site purchases (bought at the site without a PO, approved afterwards)
     S2.sp = (T.site_purchases || []).map(x => ({ remarks: [], items: [], phone: '', billNo: '', billDate: '', why: '', ...x.extra, id: x.id, no: x.number, site: x.site, by: key(x.created_by), at: ts(x.created_at), vendor: x.vendor_name, amount: +x.amount, stage: x.stage, billPath: x.bill_path || '', bill: x.bill_path ? photoUrl[x.bill_path] || '' : '', tally: !!x.tally_synced }));
     S2.sp.filter(x => x.stage === 'approved').forEach(x => S2.tally.push({ id: x.id, at: x.approvedAt || x.at, po: x.no, vendor: x.vendor, text: 'Site purchase ' + x.items.map(i => `${i.qty} ${i.unit} ${i.name}`).join(', '), status: x.tally ? 'Posted to Tally' : 'Waiting for Tally connector' }));
+    S2.tally.sort((a, b) => b.at - a.at);
+
+    // material received without a PO: the procurement manager sends it to Raunak, Ajay or Ravi to accept
+    S2.np = (T.no_po_receipts || []).map(x => ({ remarks: [], items: [], challan: '', date: '', why: '', ...x.extra, id: x.id, no: x.number, site: x.site, by: key(x.created_by), at: ts(x.created_at), vendor: x.vendor_name, stage: x.stage, auth: x.auth_role || '', photoPath: x.photo_path || '', photo: x.photo_path ? photoUrl[x.photo_path] || '' : '', tally: !!x.tally_synced }));
+    S2.np.filter(x => x.stage === 'accepted').forEach(x => S2.tally.push({ id: x.id, at: x.okAt || x.at, po: x.no, vendor: x.vendor, text: 'Received without PO ' + x.items.map(i => `${i.qty} ${i.unit} ${i.name}`).join(', '), status: x.tally ? 'Posted to Tally' : 'Waiting for Tally connector' }));
     S2.tally.sort((a, b) => b.at - a.at);
 
     // stock
@@ -262,12 +269,13 @@
     { t: 'awards', key: ['req', 'line'], office: true, rows: S => S.reqs.flatMap(r => { const ids = new Set(r.items.map(i => i.id)), qs = new Set(Object.values(r.quotes || {}).flat().map(q => q.id)); return Object.entries(r.award || {}).filter(([l, q]) => ids.has(l) && qs.has(q)).map(([l, q]) => ({ req: r.id, line: l, quote: q })); }) },
     { t: 'purchase_orders', key: ['id'], insertOnly: ['number', 'req', 'vendor', 'company', 'award_by'], returning: 'id,number', rows: S => S.pos.map(p => ({ id: p.id, number: p.no, req: p.reqId, vendor: p.vendorId, company: S._cos.find(c => c.name === p.company)?.id || null, award_by: PO_AWARD(p.awardBy), status: p.status, extra: omit(p, ['id', 'no', 'reqId', 'reqNo', 'vendorId', 'status', 'createdAt', 'lines', 'receipts']) })) },
     { t: 'po_lines', key: ['id'], office: true, insertOnly: ['po', 'line'], rows: S => S.pos.flatMap(p => p.lines.map((l, i) => { if (!l.id) l.id = uid2(); return { id: l.id, po: p.id, line: l.itemId, qty: +l.qty, rate: +l.rate || 0, gst_pct: +l.gst || 0, extra: { ...omit(l, ['id', 'itemId', 'qty', 'rate', 'gst', 'received']), idx: i } }; })) },
-    { t: 'receipts', key: ['id'], mode: 'insert', rows: S => S.pos.flatMap(p => p.receipts.flatMap(rc => { rc.gid = rc.gid || uid2(); rc.rowIds = rc.rowIds || []; return rc.lines.map((q, i) => { if (!(+q > 0) || !p.lines[i]) return null; if (!rc.rowIds[i]) rc.rowIds[i] = uid2(); return { id: rc.rowIds[i], po_line: p.lines[i].id, qty: +q, extra: { group: rc.gid, challan: rc.challan || '', at: rc.at, idx: i } }; }).filter(Boolean); })) },
+    { t: 'receipts', key: ['id'], mode: 'insert', rows: S => S.pos.flatMap(p => p.receipts.flatMap(rc => { rc.gid = rc.gid || uid2(); rc.rowIds = rc.rowIds || []; return rc.lines.map((q, i) => { if (!(+q > 0) || !p.lines[i]) return null; if (!rc.rowIds[i]) rc.rowIds[i] = uid2(); return { id: rc.rowIds[i], po_line: p.lines[i].id, qty: +q, extra: { group: rc.gid, challan: rc.challan || '', at: rc.at, idx: i, ...(rc.extra ? { extra: true, by: rc.by } : {}) } }; }).filter(Boolean); })) },
     { t: 'stock_items', key: ['id'], rows: S => S.stock.map(s => ({ id: s.id, site: s.site, name: s.name, unit: nn(s.unit), barcode: nn(s.barcode), extra: omit(s, ['id', 'site', 'name', 'unit', 'barcode', 'qty']) })) },
     { t: 'stock_moves', key: ['id'], mode: 'insert', rows: S => S.moves.map(m => ({ id: m.id, site: m.site, stock_item: m.itemId, qty: Math.abs(+m.qty), kind: { 'Opening stock': 'opening', Received: 'in', Issued: 'issue', Returned: 'return' }[m.kind] || 'in', extra: { label: m.kind, note: m.note || '', at: m.at } })) },
     { t: 'qty_requests', key: ['id'], insertOnly: ['po'], rows: S => S.qty.map(q => ({ id: q.id, po: q.poId, status: q.status, extra: omit(q, ['id', 'poId', 'status']) })) },
     { t: 'change_requests', key: ['id'], insertOnly: ['req'], rows: S => (S.chg || []).filter(c => S.reqs.some(r => r.id === c.reqId)).map(c => ({ id: c.id, req: c.reqId, status: c.status, extra: omit(c, ['id', 'reqId', 'status']) })) },
-    { t: 'site_purchases', key: ['id'], insertOnly: ['number', 'site', 'created_by'], returning: 'id,number', rows: S => (S.sp || []).map(x => ({ id: x.id, number: x.no, site: x.site, created_by: uuidOf(x.by), vendor_name: x.vendor, amount: +x.amount, stage: x.stage, bill_path: nn(x.billPath), extra: omit(x, ['id', 'no', 'site', 'by', 'at', 'vendor', 'amount', 'stage', 'bill', 'billPath', 'tally', '_upl']) })) }
+    { t: 'site_purchases', key: ['id'], insertOnly: ['number', 'site', 'created_by'], returning: 'id,number', rows: S => (S.sp || []).map(x => ({ id: x.id, number: x.no, site: x.site, created_by: uuidOf(x.by), vendor_name: x.vendor, amount: +x.amount, stage: x.stage, bill_path: nn(x.billPath), extra: omit(x, ['id', 'no', 'site', 'by', 'at', 'vendor', 'amount', 'stage', 'bill', 'billPath', 'tally', '_upl']) })) },
+    { t: 'no_po_receipts', key: ['id'], insertOnly: ['number', 'site', 'created_by'], returning: 'id,number', rows: S => (S.np || []).map(x => ({ id: x.id, number: x.no, site: x.site, created_by: uuidOf(x.by), vendor_name: x.vendor, stage: x.stage, auth_role: nn(x.auth), photo_path: nn(x.photoPath), extra: omit(x, ['id', 'no', 'site', 'by', 'at', 'vendor', 'stage', 'auth', 'photo', 'photoPath', 'tally', '_upl']) })) }
   ];
   const kOf = (spec, row) => spec.key.map(c => row[c]).join('\u0001');
   function snapshot(S2) {
@@ -294,6 +302,14 @@
       const { error } = await sb.storage.from('files').upload(path, blob, { contentType: 'image/jpeg' });
       if (error) throw error;
       x._upl = x.bill; x.billPath = path; photoUrl[path] = x.bill;
+    }
+    for (const x of S.np || []) {
+      if (!x.photo || !x.photo.startsWith('data:') || x._upl === x.photo) continue;
+      const path = `${x.site}/photos/nopo-${x.id}-${Date.now()}.jpg`;
+      const blob = await (await fetch(x.photo)).blob();
+      const { error } = await sb.storage.from('files').upload(path, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      x._upl = x.photo; x.photoPath = path; photoUrl[path] = x.photo;
     }
     for (const r of S.reqs) for (const it of r.items) {
       if (!it.photo || !it.photo.startsWith('data:') || it._upl === it.photo) continue;
@@ -411,8 +427,8 @@
       if (r.createdBy === S.me) toast('Sent. Number ' + d.number);
       return true;
     }
-    if (table === 'site_purchases') {
-      const x = (S.sp || []).find(y => y.id === d.id); if (!x || x.no === d.number) return false;
+    if (table === 'site_purchases' || table === 'no_po_receipts') {
+      const x = ((table === 'site_purchases' ? S.sp : S.np) || []).find(y => y.id === d.id); if (!x || x.no === d.number) return false;
       const old = x.no; x.no = d.number;
       S.audit.forEach(a => { a.text = a.text.split(old).join(d.number); if (a.ref === old) a.ref = d.number; });
       pendAct.forEach(a => { a.what = a.what.split(old).join(d.number); if (a.ref === old) a.ref = d.number; });
@@ -500,13 +516,14 @@
   Live.setLang = l => { try { localStorage.setItem('kg-lang', l); } catch (e) {} };
 
   async function signPhotos() {
-    const need = [...new Set([...S.reqs.flatMap(r => r.items.map(i => i.photoPath)), ...(S.sp || []).map(x => x.billPath)].filter(p => p && !photoUrl[p]))];
+    const need = [...new Set([...S.reqs.flatMap(r => r.items.map(i => i.photoPath)), ...(S.sp || []).map(x => x.billPath), ...(S.np || []).map(x => x.photoPath)].filter(p => p && !photoUrl[p]))];
     if (!need.length) return false;
     const { data, error } = await sb.storage.from('files').createSignedUrls(need, 6 * 3600);
     if (error || !data) return false;
     data.forEach(d => { if (d.signedUrl) photoUrl[d.path] = d.signedUrl; });
     S.reqs.forEach(r => r.items.forEach(i => { if (i.photoPath && photoUrl[i.photoPath] && !i.photo?.startsWith('data:')) i.photo = photoUrl[i.photoPath]; }));
     (S.sp || []).forEach(x => { if (x.billPath && photoUrl[x.billPath] && !x.bill?.startsWith('data:')) x.bill = photoUrl[x.billPath]; });
+    (S.np || []).forEach(x => { if (x.photoPath && photoUrl[x.photoPath] && !x.photo?.startsWith('data:')) x.photo = photoUrl[x.photoPath]; });
     return true;
   }
 
@@ -547,7 +564,7 @@
 
   /* ---------- logging in and out ---------- */
   function emptyS() {
-    return { v: 4, me: null, lang: localLang(), users: [], sites: [], _cos: [], cats: { re: [], mfg: [] }, units: [], unitsPending: [], areas: {}, items: [], areaCounts: {}, areaDismissed: [], terms: [], catHistory: {}, vendors: [], aliases: {}, rateLists: [], contractMap: {}, deleg: {}, _delegIds: {}, reqs: [], pos: [], qty: [], chg: [], sp: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}, counters: {} };
+    return { v: 4, me: null, lang: localLang(), users: [], sites: [], _cos: [], cats: { re: [], mfg: [] }, units: [], unitsPending: [], areas: {}, items: [], areaCounts: {}, areaDismissed: [], terms: [], catHistory: {}, vendors: [], aliases: {}, rateLists: [], contractMap: {}, deleg: {}, _delegIds: {}, reqs: [], pos: [], qty: [], chg: [], sp: [], np: [], stock: [], moves: [], audit: [], outbox: [], tally: [], companyInfo: {}, counters: {} };
   }
   Live.emptyS = emptyS;
 

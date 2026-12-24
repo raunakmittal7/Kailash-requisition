@@ -39,7 +39,7 @@ Weekly update, 12 Dec 2026 (database: run weekly-update-2026-12-12.sql = migrati
 - A PO issued without rates (ordered directly) stays open after delivery until the procurement manager adds the rates; then the PO and the requisition close.
 - Date filter and sort on Requisitions, Purchase orders, Site purchases, Activity log, WhatsApp outbox and Reports.
 
-Weekly update, 24 Dec 2026 (database: run weekly-update-2026-12-24.sql = migration 006 first; restore point before it: commit 89c7dba):
+Weekly update, 24 Dec 2026 (database: run weekly-update-2026-12-24-CORRECTED.sql = migration 006 first; restore point before it: commit 89c7dba):
 - Requisitions hide items that are ordered and fully received; "Show received items" brings them back.
 - Vendor quotes: brand and remark for every item, with "Same brand for all items". Remarks also when adding rates after delivery.
 - The PM can recommend one vendor for all items of a category when that vendor quoted only some; Raunak approves, rates come after delivery.
